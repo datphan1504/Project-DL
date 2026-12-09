@@ -59,11 +59,7 @@ def main() -> None:
     preset = options.pop("data_config")
     verify_paths = options.pop("verify_paths")
     options.pop("channels")
-    config = (
-        load_data_config(preset, **options)
-        if preset
-        else DataConfig(**options)
-    )
+    config = load_data_config(preset, **options) if preset else DataConfig(**options)
     torch.manual_seed(config.seed)
     try:
         root = find_data_root(data_root)
@@ -71,18 +67,14 @@ def main() -> None:
         if data_root is None or not data_root.is_dir():
             raise
         root = data_root
-    bundle = build_training_loaders(
-        split_csv, root, config, verify_paths=verify_paths
-    )
+    bundle = build_training_loaders(split_csv, root, config, verify_paths=verify_paths)
     normal, pneumonia = training_class_counts(split_csv, config)
     weights = training_class_weights(split_csv, config)
     sampler = type(bundle.train.sampler).__name__
     criterion = type(bundle.criterion).__name__
     print(f"Train class counts: NORMAL={normal}, PNEUMONIA={pneumonia}")
     print(f"Balance: {config.imbalance}, sampler={sampler}, loss={criterion}")
-    print(
-        f"Loss weights: {weights.tolist() if weights is not None else 'none'}"
-    )
+    print(f"Loss weights: {weights.tolist() if weights is not None else 'none'}")
     print(f"Resize={config.resize}, augmentation={config.augmentation}")
     print(f"JPEG={config.jpeg_quality}, source cap={config.source_max_side}")
     for name, loader in (("train", bundle.train), ("validation", bundle.val)):

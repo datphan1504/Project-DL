@@ -20,11 +20,7 @@ Labels = Iterable[int] | torch.Tensor
 
 
 def _labels_tensor(labels: Labels) -> torch.Tensor:
-    values = (
-        labels.detach().cpu()
-        if isinstance(labels, torch.Tensor)
-        else list(labels)
-    )
+    values = labels.detach().cpu() if isinstance(labels, torch.Tensor) else list(labels)
     tensor = torch.as_tensor(values).flatten()
     if tensor.numel() == 0 or not ((tensor == 0) | (tensor == 1)).all():
         raise ValueError("Training labels must be binary and nonempty.")
@@ -51,9 +47,7 @@ def compute_class_weights(labels: Labels) -> torch.Tensor:
     return counts.sum() / (2 * counts)
 
 
-def effective_number_weights(
-    labels: Labels, beta: float = 0.999
-) -> torch.Tensor:
+def effective_number_weights(labels: Labels, beta: float = 0.999) -> torch.Tensor:
     """Compute class-balanced weights using effective sample counts.
 
     Args:
@@ -88,22 +82,16 @@ class FocalLoss(nn.Module):
             raise ValueError("Unknown focal reduction.")
         if alpha is not None:
             values = (
-                list(alpha)
-                if not isinstance(alpha, torch.Tensor)
-                else alpha.detach()
+                list(alpha) if not isinstance(alpha, torch.Tensor) else alpha.detach()
             )
             alpha = torch.as_tensor(values, dtype=torch.float32).flatten()
             if not torch.isfinite(alpha).all() or (alpha < 0).any():
-                raise ValueError(
-                    "alpha weights must be finite and nonnegative."
-                )
+                raise ValueError("alpha weights must be finite and nonnegative.")
         self.register_buffer("alpha", alpha)
         self.gamma = gamma
         self.reduction = reduction
 
-    def forward(
-        self, logits: torch.Tensor, targets: torch.Tensor
-    ) -> torch.Tensor:
+    def forward(self, logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
         """Evaluate focal loss using unweighted probabilities for p_t.
 
         Args:
@@ -114,15 +102,11 @@ class FocalLoss(nn.Module):
             Per-image losses or their requested reduction.
         """
         log_pt = F.log_softmax(logits, dim=1).gather(1, targets[:, None])[:, 0]
-        complement = (-log_pt.expm1()).clamp_min(
-            torch.finfo(log_pt.dtype).tiny
-        )
+        complement = (-log_pt.expm1()).clamp_min(torch.finfo(log_pt.dtype).tiny)
         loss = -log_pt * complement.pow(self.gamma)
         if self.alpha is not None:
             if self.alpha.numel() != logits.shape[1]:
-                raise ValueError(
-                    "alpha length must equal the number of classes."
-                )
+                raise ValueError("alpha length must equal the number of classes.")
             loss = loss * self.alpha[targets]
         if self.reduction == "mean":
             return loss.mean()
@@ -173,9 +157,7 @@ def build_classification_loss(
     return nn.CrossEntropyLoss(weight=weights)
 
 
-def make_weighted_sampler(
-    labels: Labels, seed: int = 42
-) -> WeightedRandomSampler:
+def make_weighted_sampler(labels: Labels, seed: int = 42) -> WeightedRandomSampler:
     """Sample both classes equally in expectation using train labels.
 
     Args:

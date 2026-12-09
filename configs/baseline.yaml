@@ -1,0 +1,4 @@
+# Historical train/val/test partition from the original dataset.
+protocol: historical
+split_csv: artifacts/data/manifest.csv
+checkpoint_path: artifacts/baseline/historical/best.pt

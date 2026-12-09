@@ -43,10 +43,7 @@ class DataTests(unittest.TestCase):
         self.image = Image.frombytes(
             "RGB",
             (180, 120),
-            bytes(
-                (index * 47 + index // 17) % 256
-                for index in range(180 * 120 * 3)
-            ),
+            bytes((index * 47 + index // 17) % 256 for index in range(180 * 120 * 3)),
         )
         for _, filename, *_ in self.rows:
             self.image.save(self.root / filename)
@@ -92,9 +89,7 @@ class DataTests(unittest.TestCase):
                 config = load_data_config(path, image_size=24, batch_size=4)
                 _, val = build_dataloaders(self.csv, self.root, config)
                 images, labels, _ = next(iter(val))
-                torch.testing.assert_close(
-                    images, next(iter(val))[0], rtol=0, atol=0
-                )
+                torch.testing.assert_close(images, next(iter(val))[0], rtol=0, atol=0)
                 torch.testing.assert_close(
                     images[0],
                     build_transform(config)(self.image),
@@ -108,28 +103,33 @@ class DataTests(unittest.TestCase):
                 ):
                     self.assertFalse(torch.equal(images[0], baseline))
 
+    def test_original_dataset_manifest_uses_historical_split(self) -> None:
+        self.fields = [*self.fields[:4], "original_split"]
+        self.rows = [
+            (*row[:4], split)
+            for row, split in zip(self.rows, ("train", "train", "train", "val", "test"))
+        ]
+        self.write_split()
+        train, val = build_dataloaders(self.csv, self.root, self.config)
+        test = build_test_dataloader(self.csv, self.root, self.config)
+        self.assertEqual(len(train.dataset), 3)
+        self.assertEqual(next(iter(val))[2]["image_id"], ["validation"])
+        self.assertEqual(next(iter(test))[2]["image_id"], ["heldout"])
+
     def test_jpeg_reencoding_and_resolution_are_deterministic(self):
         jpeg = ReencodeJPEG(85)
         encoded = jpeg(self.image)
         self.assertEqual((encoded.mode, encoded.size), ("L", self.image.size))
         self.assertEqual(encoded.tobytes(), jpeg(self.image).tobytes())
-        self.assertNotEqual(
-            encoded.tobytes(), self.image.convert("L").tobytes()
-        )
+        self.assertNotEqual(encoded.tobytes(), self.image.convert("L").tobytes())
         self.assertEqual(LimitResolution(30)(self.image).size, (30, 20))
-        self.assertEqual(
-            LimitResolution(30)(Image.new("L", (1, 300))).size, (1, 30)
-        )
-        self.assertEqual(
-            LimitResolution(240)(self.image).size, self.image.size
-        )
+        self.assertEqual(LimitResolution(30)(Image.new("L", (1, 300))).size, (1, 30))
+        self.assertEqual(LimitResolution(240)(self.image).size, self.image.size)
 
     def test_missing_label_and_corrupted_image_fail_with_context(self):
         _, val = build_dataloaders(self.csv, self.root, self.config)
         (self.root / "validation.png").write_bytes(b"not an image")
-        with self.assertRaisesRegex(
-            RuntimeError, "validation.*validation.png"
-        ):
+        with self.assertRaisesRegex(RuntimeError, "validation.*validation.png"):
             next(iter(val))
         image_id, path, _, group_id, partition, fold = self.rows[0]
         self.rows[0] = (image_id, path, "", group_id, partition, fold)

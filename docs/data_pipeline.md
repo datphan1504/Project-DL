@@ -4,7 +4,7 @@ Chạy các lệnh dưới đây từ thư mục `DL2026.1`. Smoke test trên Ma
 
 ```bash
 python3.12 -m venv .venv
-.venv/bin/python -m pip install torch==2.6.0 torchvision==0.21.0
+.venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m src.data --fold 0 --batch-size 32 --num-workers 0 --seed 42
 ```
 
@@ -147,7 +147,7 @@ Thứ tự trọng số là `[NORMAL, PNEUMONIA]`. Với weighted cross-entropy 
 Từ thư mục `DL2026.1`, chạy lệnh sau với môi trường đã có PyTorch và torchvision. Các test split cần thêm pandas và scikit-learn. Bộ test dùng ảnh và manifest tổng hợp, chạy trên CPU.
 
 ```bash
-.venv/bin/python -m pip install pandas scikit-learn pytest black isort flake8
+.venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m black --check src/ tests/
 .venv/bin/python -m isort --check-only src/ tests/
 .venv/bin/python -m flake8 src/ tests/

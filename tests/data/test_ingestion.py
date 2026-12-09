@@ -66,20 +66,21 @@ class IngestionTests(unittest.TestCase):
             bundle.writestr("chest_xray/__MACOSX/._ignored.jpeg", b"junk")
         target = self.work / "download"
         args = [
-            "bash",
+            os.environ.get("BASH") or "bash",
             "scripts/download_data.sh",
             "--output-dir",
             str(target),
             "--archive",
             str(archive),
         ]
+        env = {**os.environ, "PYTHON": sys.executable}
         result = subprocess.run(
             args,
             cwd=PROJECT,
             check=True,
             capture_output=True,
             text=True,
-            env={**os.environ, "PYTHON": sys.executable},
+            env=env,
         )
         self.assertIn("Extracted 6 JPEG files", result.stdout)
         self.assertEqual(len(list((target / "chest_xray").rglob("*.jpeg"))), 6)
@@ -88,6 +89,7 @@ class IngestionTests(unittest.TestCase):
             cwd=PROJECT,
             capture_output=True,
             text=True,
+            env=env,
         )
         self.assertEqual(repeat.returncode, 1)
         self.assertIn("already exists", repeat.stderr)

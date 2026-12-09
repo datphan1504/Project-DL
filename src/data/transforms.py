@@ -49,9 +49,7 @@ def build_transform(
         steps.append(transforms.Resize((size, size), antialias=True))
 
     if policy == "legacy":
-        steps.extend(
-            [flip, transforms.RandomRotation(config.rotation_degrees)]
-        )
+        steps.extend([flip, transforms.RandomRotation(config.rotation_degrees)])
     if policy in ("paper", "advanced"):
         contrast = 0.15 if policy == "advanced" else 0
         steps.extend(

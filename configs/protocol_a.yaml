@@ -1,0 +1,4 @@
+# Image-level baseline holdout.
+protocol: a
+split_csv: artifacts/data/holdout_protocol_a.csv
+checkpoint_path: artifacts/baseline/protocol_a/best.pt

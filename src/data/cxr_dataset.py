@@ -33,9 +33,7 @@ class CXRDataset(Dataset[Sample]):
         for row in self.rows:
             path = self.data_root / row["relative_path"]
             if not path.is_file():
-                raise FileNotFoundError(
-                    f"Missing image {row['image_id']}: {path}"
-                )
+                raise FileNotFoundError(f"Missing image {row['image_id']}: {path}")
 
     def __len__(self) -> int:
         return len(self.rows)

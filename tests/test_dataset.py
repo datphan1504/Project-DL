@@ -38,9 +38,7 @@ def test_mount_skips_junk_and_nested_copy(
 
 @pytest.mark.parametrize("resize", ["letterbox", "stretch"])
 @pytest.mark.parametrize("policy", ["none", "paper", "advanced"])
-def test_transform_contract_and_eval_determinism(
-    resize: str, policy: str
-) -> None:
+def test_transform_contract_and_eval_determinism(resize: str, policy: str) -> None:
     image = Image.frombytes(
         "RGB", (32, 16), bytes(index % 251 for index in range(32 * 16 * 3))
     )
@@ -53,8 +51,7 @@ def test_transform_contract_and_eval_determinism(
     torch.testing.assert_close(tensor, evaluation(image), rtol=0, atol=0)
     training = build_transform(config, training=True)
     assert not any(
-        isinstance(op, transforms.RandomVerticalFlip)
-        for op in training.transforms
+        isinstance(op, transforms.RandomVerticalFlip) for op in training.transforms
     )
     if policy == "none":
         torch.testing.assert_close(training(image), tensor, rtol=0, atol=0)
@@ -70,9 +67,7 @@ def test_verify_paths_uses_only_train_and_validation(tmp_path: Path) -> None:
     manifest = tmp_path / "holdout.csv"
     with manifest.open("w", encoding="utf-8", newline="") as output:
         writer = csv.writer(output)
-        writer.writerow(
-            ("image_id", "relative_path", "label", "group_id", "split")
-        )
+        writer.writerow(("image_id", "relative_path", "label", "group_id", "split"))
         writer.writerows(
             [
                 ("gray", "gray.png", 0, "g0", "train"),
@@ -84,9 +79,7 @@ def test_verify_paths_uses_only_train_and_validation(tmp_path: Path) -> None:
     Image.new("L", (12, 8), 120).save(tmp_path / "gray.png")
     Image.new("RGB", (12, 8), (120, 120, 120)).save(tmp_path / "rgb.png")
     config = DataConfig(image_size=20, augmentation="none")
-    bundle = build_training_loaders(
-        manifest, tmp_path, config, verify_paths=True
-    )
+    bundle = build_training_loaders(manifest, tmp_path, config, verify_paths=True)
     images, labels, _ = next(iter(bundle.train))
     assert images.shape == (2, 3, 20, 20)
     assert images.dtype == torch.float32 and labels.dtype == torch.int64
