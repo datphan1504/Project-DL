@@ -1,4 +1,4 @@
-"""Build canonical DataLoaders from either manifest format."""
+"""Build canonical DataLoaders from original, holdout, or CV manifests."""
 
 from __future__ import annotations
 
@@ -25,9 +25,9 @@ _REQUIRED = {"image_id", "relative_path", "label", "group_id"}
 _SPLITS = ("train", "val", "test")
 
 
-def _selection(row: dict[str, str], fold: int, holdout: bool) -> str:
-    if holdout:
-        value = row["split"]
+def _selection(row: dict[str, str], fold: int, split_column: str | None) -> str:
+    if split_column:
+        value = row[split_column]
         if value in _SPLITS:
             return value
         raise ValueError("invalid split.")
@@ -61,23 +61,25 @@ def _validate_row(row: dict[str, str]) -> None:
 def _read_split(
     split_csv: Path, fold: int, *requested: str
 ) -> dict[str, list[dict[str, str]]]:
-    selected: dict[str, list[dict[str, str]]] = {
-        name: [] for name in requested
-    }
+    selected: dict[str, list[dict[str, str]]] = {name: [] for name in requested}
     image_ids = set()
     with Path(split_csv).open(encoding="utf-8", newline="") as source:
         reader = csv.DictReader(source)
         fields = set(reader.fieldnames or [])
-        holdout = "split" in fields
-        split_fields = {"split"} if holdout else {"partition", "fold"}
+        split_column = None
+        if "split" in fields:
+            split_column = "split"
+        elif "original_split" in fields and not ({"partition", "fold"} & fields):
+            split_column = "original_split"
+        split_fields = {split_column} if split_column else {"partition", "fold"}
         if missing := (_REQUIRED | split_fields).difference(fields):
             names = ", ".join(sorted(missing))
             raise ValueError(f"{split_csv}: missing columns {names}")
-        if holdout and fold != 0:
+        if split_column and fold != 0:
             raise ValueError("A holdout manifest must be used with fold 0.")
         for line, row in enumerate(reader, start=2):
             try:
-                selection = _selection(row, fold, holdout)
+                selection = _selection(row, fold, split_column)
                 if selection not in selected:
                     continue
                 _validate_row(row)
@@ -131,7 +133,7 @@ def build_training_loaders(
     """Build the shared train/validation pipeline and balancing criterion.
 
     Args:
-        split_csv: A 5-fold or single-holdout manifest.
+        split_csv: An original, single-holdout, or 5-fold manifest.
         data_root: Directory that relative image paths resolve against.
         config: Preprocessing and balance settings for the selected fold.
         verify_paths: Check all train and validation paths before use.
@@ -141,9 +143,7 @@ def build_training_loaders(
     """
     rows = _read_split(split_csv, config.fold, "train", "val")
     root = Path(data_root)
-    train = CXRDataset(
-        root, rows["train"], build_transform(config, training=True)
-    )
+    train = CXRDataset(root, rows["train"], build_transform(config, training=True))
     val = CXRDataset(root, rows["val"], build_transform(config))
     if verify_paths:
         train.verify_paths()
@@ -171,7 +171,7 @@ def build_dataloaders(
     """Return the existing train/validation loader tuple.
 
     Args:
-        split_csv: A 5-fold or single-holdout manifest.
+        split_csv: An original, single-holdout, or 5-fold manifest.
         data_root: Dataset root.
         config: Active fold and preprocessing settings.
         verify_paths: Check image paths in train and validation.
@@ -185,28 +185,21 @@ def build_dataloaders(
     return bundle.train, bundle.val
 
 
-def training_class_counts(
-    split_csv: Path, config: DataConfig
-) -> tuple[int, int]:
+def training_class_counts(split_csv: Path, config: DataConfig) -> tuple[int, int]:
     """Count only training labels in NORMAL, PNEUMONIA order."""
     counts = Counter(
-        row["label"]
-        for row in _read_split(split_csv, config.fold, "train")["train"]
+        row["label"] for row in _read_split(split_csv, config.fold, "train")["train"]
     )
     return counts["0"], counts["1"]
 
 
-def training_class_weights(
-    split_csv: Path, config: DataConfig
-) -> torch.Tensor | None:
+def training_class_weights(split_csv: Path, config: DataConfig) -> torch.Tensor | None:
     """Return train-only class weights for the configured loss, if weighted."""
     if config.imbalance in ("none", "sampler"):
         return None
     train = _read_split(split_csv, config.fold, "train")["train"]
     labels = (int(row["label"]) for row in train)
-    return class_weights_for_strategy(
-        config.imbalance, labels, config.effective_beta
-    )
+    return class_weights_for_strategy(config.imbalance, labels, config.effective_beta)
 
 
 def build_test_dataloader(

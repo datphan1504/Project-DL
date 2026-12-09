@@ -1,0 +1,4 @@
+# Default patient-group baseline holdout.
+protocol: b
+split_csv: artifacts/data/holdout_protocol_b.csv
+checkpoint_path: artifacts/baseline/protocol_b/best.pt

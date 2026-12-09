@@ -16,9 +16,7 @@ from src.data.imbalance import (
 
 def test_weight_formulas_and_focal_backward() -> None:
     labels = [0, 1, 1, 1]
-    torch.testing.assert_close(
-        compute_class_weights(labels), torch.tensor([2, 2 / 3])
-    )
+    torch.testing.assert_close(compute_class_weights(labels), torch.tensor([2, 2 / 3]))
     torch.testing.assert_close(
         effective_number_weights(labels, beta=0.5),
         torch.tensor([14 / 11, 8 / 11]),
@@ -27,9 +25,7 @@ def test_weight_formulas_and_focal_backward() -> None:
     targets = torch.tensor([0, 1])
     alpha = torch.tensor([1.5, 0.75])
     probability = logits.softmax(dim=1)[torch.arange(2), targets]
-    expected = (
-        -alpha[targets] * (1 - probability).square() * probability.log()
-    ).mean()
+    expected = (-alpha[targets] * (1 - probability).square() * probability.log()).mean()
     loss = FocalLoss(alpha=alpha)(logits, targets)
     torch.testing.assert_close(loss, expected)
     loss.backward()
@@ -44,9 +40,7 @@ def manifest(tmp_path: Path) -> Path:
     path = tmp_path / "holdout.csv"
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
-        writer.writerow(
-            ("image_id", "relative_path", "label", "group_id", "split")
-        )
+        writer.writerow(("image_id", "relative_path", "label", "group_id", "split"))
         for index, (label, split) in enumerate(
             (
                 (0, "train"),
@@ -56,9 +50,7 @@ def manifest(tmp_path: Path) -> Path:
                 ("?", "test"),
             )
         ):
-            writer.writerow(
-                (index, f"{index}.jpeg", label, f"g{index}", split)
-            )
+            writer.writerow((index, f"{index}.jpeg", label, f"g{index}", split))
     return path
 
 

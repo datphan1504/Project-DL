@@ -1,0 +1,10 @@
+# CPU wheels for local development and CI on Python 3.12 or 3.13.
+--extra-index-url https://download.pytorch.org/whl/cpu
+-r requirements-notebook.txt
+torch==2.6.0+cpu
+torchvision==0.21.0+cpu
+
+black==26.12.0
+isort==9.0.2
+flake8==7.5.0
+pytest==9.2.0

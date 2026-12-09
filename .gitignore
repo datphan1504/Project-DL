@@ -22,12 +22,19 @@ env/
 .env.*
 *.pem
 *.key
+*.[Pp][Ff][Xx]
+*.[Pp]12
+[Ss]ecrets/
+*[Bb][Ll][Ii][Nn][Dd]*[Kk][Ee][Yy]*
+*[Kk][Ee][Yy]*[Uu][Nn][Bb][Ll][Ii][Nn][Dd]*
 
 # Jupyter
 .ipynb_checkpoints/
 
 # Datasets & Large Model Artifacts (keep CSVs under artifacts/data/ tracked)
 chest_xray/
+/data/raw/
+/data/processed/
 *.pt
 *.pth
 *.ckpt
@@ -38,3 +45,4 @@ chest_xray/
 
 # Local tool runtime
 .github/modernize/
+outputs/logs/

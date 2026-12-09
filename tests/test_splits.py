@@ -25,9 +25,7 @@ def sample(image_id, label, group, digest, split="train"):
 
 class SplitTests(unittest.TestCase):
     def test_group_parser_distinguishes_subtypes(self):
-        self.assertEqual(
-            parse_group_id("person003_virus_1.jpeg"), "pneumonia:virus:3"
-        )
+        self.assertEqual(parse_group_id("person003_virus_1.jpeg"), "pneumonia:virus:3")
         self.assertEqual(
             parse_group_id("person3_bacteria_1.jpeg"), "pneumonia:bacteria:3"
         )
@@ -68,10 +66,7 @@ class SplitTests(unittest.TestCase):
                     )
 
     def test_split_cli_validates_manifest_and_repeats_assignments(self):
-        script = (
-            Path(__file__).resolve().parents[1]
-            / "scripts/data/build_splits.py"
-        )
+        script = Path(__file__).resolve().parents[1] / "scripts/data/build_splits.py"
         rows = [
             sample(
                 f"{label}-{index}",
@@ -103,9 +98,7 @@ class SplitTests(unittest.TestCase):
                 )
 
             def write_manifest():
-                with manifest.open(
-                    "w", newline="", encoding="utf-8"
-                ) as handle:
+                with manifest.open("w", newline="", encoding="utf-8") as handle:
                     writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
                     writer.writeheader()
                     writer.writerows(rows)
@@ -134,17 +127,11 @@ class SplitTests(unittest.TestCase):
                 )
                 if protocol == "b":
                     development = [
-                        row
-                        for row in output
-                        if row["partition"] == "development"
+                        row for row in output if row["partition"] == "development"
                     ]
                     for fold in map(str, range(5)):
-                        train = [
-                            row for row in development if row["fold"] != fold
-                        ]
-                        val = [
-                            row for row in development if row["fold"] == fold
-                        ]
+                        train = [row for row in development if row["fold"] != fold]
+                        val = [row for row in development if row["fold"] == fold]
                         self.assertTrue(val)
                         self.assertEqual(overlap(train, val, "group_id"), 0)
                         self.assertEqual(overlap(train, val, "sha256"), 0)

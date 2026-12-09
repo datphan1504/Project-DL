@@ -56,9 +56,7 @@ class DataConfig:
         ):
             raise ValueError("jpeg_quality must be an integer in [1, 100].")
         max_side = self.source_max_side
-        if max_side is not None and (
-            type(max_side) is not int or max_side < 1
-        ):
+        if max_side is not None and (type(max_side) is not int or max_side < 1):
             raise ValueError("source_max_side must be a positive integer.")
 
 
