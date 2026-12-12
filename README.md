@@ -11,6 +11,7 @@ Project-DL nhận một ảnh X-quang ngực và dự đoán một trong hai nh�
 - **#1 và #2** có [công cụ và hướng dẫn tải, dò, audit dữ liệu](docs/README.md), [báo cáo audit dữ liệu](reports/data/data01_dataset_audit.md) và [kết quả kiểm tra split từng fold](reports/data/data02_split_audit.md).
 - **#4** có 5 chiến lược cân bằng lớp và các biến thể JPEG/độ phân giải. [Báo cáo kiểm tra trên dữ liệu thật](reports/data/data04_preprocessing.md)
 - **#5** có [unit test tầng dữ liệu](tests/) dùng ảnh và manifest tổng hợp. [Xem lệnh chạy trên CPU](docs/data_pipeline.md#unit-test-tầng-dữ-liệu)
+- **#11 (RES-01)** có [metric chọn checkpoint và khóa ngưỡng OOF](docs/selection.md): gộp xác suất theo group, Spec@97, HSAS@97, tie-breaking và artifact ngưỡng không ghi đè.
 
 Bộ test chạy trên CPU. [GitHub Actions](.github/workflows/ci.yml) kiểm tra định dạng, lint và chạy pytest trên Linux và Windows mỗi khi có push hoặc pull request.
 
@@ -133,3 +134,42 @@ Ví dụ khi chạy **fold 0**, các dòng `partition=development` có `fold=0` 
 ## Đưa thay đổi lên GitHub
 
 Làm trên nhánh riêng theo nhóm việc, chẳng hạn `member1/data-pipeline`. Dùng `git status --short` để kiểm tra file trước khi commit. Commit mã nguồn, cấu hình, tài liệu, test nhỏ và các CSV manifest, holdout, 5-fold trong [`artifacts/data/`](artifacts/data/). Giữ ảnh gốc, `.venv/`, `__pycache__/`, checkpoint lớn và thông tin đăng nhập ngoài Git. Đặt workflow GitHub Actions tại `.github/workflows/` ở gốc repository Git.
+
+## RES-02 · Research 5-fold
+
+Pipeline nghiên cứu nằm trong [`src/research.py`](src/research.py), dùng manifest
+DATA-03 và bộ chọn checkpoint/ngưỡng RES-01 của chính **Project-DL**. Bốn preset
+là `b1`, `v5`, `c2`, `deit`; full mode chạy CUDA AMP, smoke không mở benchmark.
+Xem [cách chạy Kaggle, artifacts và cổng C2](docs/research_pipeline.md).
+Các CSV lịch sử nhập từ repository tham khảo có checksum nguồn riêng và không
+được trình bày như kết quả huấn luyện mới trong Project-DL.
+
+## RES-03 · Ablations và null studies
+
+Thiết kế 2×2, Stage-B hard negatives và C3 frozen XRV verifier được triển khai
+trong **Project-DL**. Xem [cách chạy và giới hạn bằng chứng](docs/res03_ablations_and_null_studies.md).
+Chạy `python scripts/audit_res03.py` để xuất audit vào
+`artifacts/research/res03/`; sinh notebook Stage-B bằng
+`python scripts/make_notebook_stage_b.py`. C3 dùng manifest DATA-03 và OOF của
+RES-02, giữ benchmark đóng. Bằng chứng lịch sử được nhập có checksum riêng.
+
+## RES-04 · Ensemble và kiểm định ghép cặp
+
+Ensemble ResNet18 + DenseNet121, ngưỡng OOF `0.587268`, cùng McNemar,
+Bootstrap 95% và đường biên Oracle nằm trong
+[hướng dẫn RES-04](docs/res04_ensemble_and_paired_tests.md).
+Chạy `python scripts/two_model_ensemble.py --audit` để tái tính từ bằng chứng
+lịch sử đã nhập và xuất vào `artifacts/research/res04/`. Module chung ở
+`src/evaluation/ensemble.py`; nguồn và checksum tại
+`artifacts/research/res04/reference_import.json`. Audit chạy độc lập trong
+Project-DL; trạng thái strict vẫn ghi rõ thiếu OOF thành viên/checkpoint gốc.
+
+
+## RES-05 · Notebook nghiên cứu hợp nhất
+
+Chạy [`notebooks/chest_xray_research_complete.ipynb`](notebooks/chest_xray_research_complete.ipynb)
+trong full checkout **Project-DL**. Biến `CXR_RUN_MODE` chọn `smoke`, `full`,
+`reproduce` hoặc `auto`; xem [hướng dẫn và trạng thái kiểm chứng](docs/res05_unified_research_notebook.md).
+Notebook gọi recipe B1/v5 của `src.research`, khóa ngưỡng ensemble trên pooled
+OOF trước benchmark rồi xuất phân tích lỗi và Grad-CAM. Không phụ thuộc repo
+tham khảo khi thực thi. Sinh lại bằng `python scripts/make_notebook_research_complete.py`.

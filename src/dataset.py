@@ -8,6 +8,16 @@ from collections import deque
 from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
 
+from src.data.cxr_dataset import CXRDataset
+
+__all__ = [
+    "CXRDataset",
+    "find_data_root",
+    "iter_dataset_images",
+    "parse_group_id",
+    "duplicate_linked_groups",
+]
+
 SPLITS = ("train", "val", "test")
 CLASSES = ("NORMAL", "PNEUMONIA")
 _CLASS_PATHS = tuple(Path(s) / c for s in SPLITS for c in CLASSES)

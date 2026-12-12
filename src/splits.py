@@ -20,6 +20,7 @@ __all__ = [
     "build_manifest",
     "count_leaked_groups",
     "make_splits",
+    "make_research_folds",
     "parse_group_id",
     "save_manifest",
 ]
@@ -246,6 +247,47 @@ def main() -> None:
     )
     print(f"Groups spanning splits: {count_leaked_groups(split)}")
     print(f"Saved {save_manifest(split, output)}")
+
+
+def make_research_folds(
+    manifest: pd.DataFrame, n_folds: int = 5, seed: int = 42
+) -> list[pd.DataFrame]:
+    """Create grouped research folds and preserve the original benchmark.
+
+    Args:
+        manifest: Original image manifest, optionally containing sha256 hashes.
+        n_folds: Number of development folds.
+        seed: Random seed for StratifiedGroupKFold.
+
+    Returns:
+        Manifests with train, val and test assignments for each fold.
+
+    Raises:
+        ValueError: If a group or image hash crosses a split boundary.
+    """
+    frame = manifest.reset_index(drop=True).copy()
+    if "split_original" not in frame:
+        frame["split_original"] = frame["original_split"]
+    if "class_id" not in frame:
+        frame["class_id"] = frame["label"]
+    pool = frame[frame["split_original"].isin(["train", "val"])].copy()
+    groups = (
+        dataset.duplicate_linked_groups(pool[["group_id", "sha256"]].to_dict("records"))
+        if "sha256" in pool
+        else pool["group_id"]
+    )
+    splitter = StratifiedGroupKFold(n_splits=n_folds, shuffle=True, random_state=seed)
+    folds = []
+    for train_index, val_index in splitter.split(pool, pool["class_id"], groups=groups):
+        split = frame.copy()
+        split["split"] = "test"
+        split.loc[pool.iloc[train_index].index, "split"] = "train"
+        split.loc[pool.iloc[val_index].index, "split"] = "val"
+        for key in ("group_id", "sha256"):
+            if key in split and (split.groupby(key)["split"].nunique() > 1).any():
+                raise ValueError(f"Research split leaks {key} across partitions")
+        folds.append(split)
+    return folds
 
 
 if __name__ == "__main__":

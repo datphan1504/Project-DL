@@ -1,0 +1,87 @@
+{
+  "project": "Project-DL",
+  "date_local": "2026-12-12",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.13.12",
+  "packages": {
+    "torch": "2.15.0+cpu",
+    "torchvision": "0.29.2+cpu",
+    "matplotlib": "3.11.2",
+    "nbformat": "5.11.1",
+    "pytest": "9.1.1",
+    "numpy": "2.5.3",
+    "pandas": "3.0.6",
+    "scikit-learn": "1.9.1",
+    "black": "26.12.0",
+    "isort": "9.0.2",
+    "flake8": "7.5.0"
+  },
+  "notebook_validation": "nbformat, code syntax and generator consistency passed",
+  "frozen_group_evidence": {
+    "sha256_verified_against": "artifacts/research/res04/reference_import.json",
+    "threshold": 0.5872680097818375,
+    "tp": 202,
+    "fn": 1,
+    "tn": 185,
+    "fp": 40,
+    "sensitivity": 0.9950738916256158,
+    "specificity": 0.8222222222222222,
+    "scope": "existing frozen ensemble group CSVs only; does not replace member artifacts"
+  },
+  "reproduce": {
+    "status": "missing_frozen_inputs",
+    "required_count": 23,
+    "missing_count": 22,
+    "missing": [
+      "notebooks/results_v4/stretch_manh_fold0.pth",
+      "notebooks/results_v4/stretch_manh_fold1.pth",
+      "notebooks/results_v4/stretch_manh_fold2.pth",
+      "notebooks/results_v4/stretch_manh_fold3.pth",
+      "notebooks/results_v4/stretch_manh_fold4.pth",
+      "notebooks/results_v5/densenet121_robust_fold0.pth",
+      "notebooks/results_v5/densenet121_robust_fold1.pth",
+      "notebooks/results_v5/densenet121_robust_fold2.pth",
+      "notebooks/results_v5/densenet121_robust_fold3.pth",
+      "notebooks/results_v5/densenet121_robust_fold4.pth",
+      "notebooks/results_v4/validation_predictions_stretch_manh_fold0.csv",
+      "notebooks/results_v4/validation_predictions_stretch_manh_fold1.csv",
+      "notebooks/results_v4/validation_predictions_stretch_manh_fold2.csv",
+      "notebooks/results_v4/validation_predictions_stretch_manh_fold3.csv",
+      "notebooks/results_v4/validation_predictions_stretch_manh_fold4.csv",
+      "notebooks/results_v5/validation_predictions_densenet121_robust_fold0.csv",
+      "notebooks/results_v5/validation_predictions_densenet121_robust_fold1.csv",
+      "notebooks/results_v5/validation_predictions_densenet121_robust_fold2.csv",
+      "notebooks/results_v5/validation_predictions_densenet121_robust_fold3.csv",
+      "notebooks/results_v5/validation_predictions_densenet121_robust_fold4.csv",
+      "notebooks/results_v4/predictions_known_benchmark_stretch_manh_images.csv",
+      "notebooks/results_v5/predictions_known_benchmark_densenet121_robust_images.csv"
+    ]
+  },
+  "full_gpu": "not executed; CUDA unavailable locally",
+  "macos": "not executed on macOS",
+  "checks": {
+    "black": "passed",
+    "isort": "passed",
+    "flake8": "passed",
+    "pytest": {
+      "status": "passed",
+      "tests": 157,
+      "subtests": 8,
+      "log": "artifacts/research/res05/pytest_unsandboxed.log",
+      "environment": "Windows Git Bash, PYTHONUTF8=1, OMP_NUM_THREADS=2, TEMP/TMP inside Project-DL; run outside sandbox",
+      "initial_sandbox_run": "156 passed; existing Git Bash extraction test failed to start; isolated retry and full outside-sandbox suite passed"
+    },
+    "git_diff_check": "passed"
+  },
+  "implementation_sha256": {
+    "scripts/make_notebook_research_complete.py": "02f9ec03b86526db5f6b4d741b7c0579cdcf785c7d6c8a64a8760afea7d71f05",
+    "notebooks/chest_xray_research_complete.ipynb": "1c7458ac08d561c56447188e9b379654eea53875306be41064613511a7aac0d1",
+    "src/dataset.py": "3ea491c6282371e9465aa1e6b95ecf5292199e731560647a4478ec28f9f3c531",
+    "src/splits.py": "56cfd7efdce783671af4216c2d1c9cd23253d00c1b0b32526e14f06343f32144",
+    "src/transforms.py": "e4a52e29dbbab84f3252af5ed88c337e7f0c93e39623b6f1fc64917c784770f6",
+    "src/research.py": "53c720e879435370e6c6b493cfcabfe54763adfafd78bcb4e5d3d317318e5a82",
+    "src/explainability/grad_cam.py": "842d374a78d215bc6a92fe8160c23cb90fd0da9053c4262b429a2657465c3386",
+    "tests/test_research_notebook.py": "68e7bc5081b38b8a06ed1e07307381bc083aad0231347e3b4ef9311035099086",
+    "tests/test_grad_cam.py": "203989d88f45553c427cacc8ad73e2ae877ffad7d68af0eb571d74c9bf48a87c"
+  }
+}
