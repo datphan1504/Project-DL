@@ -42,7 +42,11 @@ chest_xray/
 *.onnx
 *.h5
 *.bin
+notebooks/results_c3/*.pkl
 
 # Local tool runtime
 .github/modernize/
 outputs/logs/
+
+# Generated RES-05 run outputs
+artifacts/notebook_complete/

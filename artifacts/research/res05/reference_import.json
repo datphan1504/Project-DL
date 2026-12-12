@@ -1,0 +1,53 @@
+{
+  "files": [
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\scripts\\make_notebook_research_complete.py",
+      "source_sha256": "a13b4024390eaa18725b7f528e86f3c173c0b260baf3c243ec2f9c4a893209a7",
+      "destination": "scripts/make_notebook_research_complete.py",
+      "destination_sha256": "02f9ec03b86526db5f6b4d741b7c0579cdcf785c7d6c8a64a8760afea7d71f05",
+      "usage": "reference imported and adapted; no runtime dependency on source repository"
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\src\\explainability\\__init__.py",
+      "source_sha256": "3529acaff8289cf86a32718d75750a785fbfb1558e29d536af52ab7b2d9e27a9",
+      "destination": "src/explainability/__init__.py",
+      "destination_sha256": "3529acaff8289cf86a32718d75750a785fbfb1558e29d536af52ab7b2d9e27a9",
+      "usage": "reference imported and adapted; no runtime dependency on source repository"
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\src\\explainability\\grad_cam.py",
+      "source_sha256": "842d374a78d215bc6a92fe8160c23cb90fd0da9053c4262b429a2657465c3386",
+      "destination": "src/explainability/grad_cam.py",
+      "destination_sha256": "842d374a78d215bc6a92fe8160c23cb90fd0da9053c4262b429a2657465c3386",
+      "usage": "reference imported and adapted; no runtime dependency on source repository"
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\tests\\test_research_notebook.py",
+      "source_sha256": "c4d96c1fb3a87f171cda03cdbc437645196081f939e340e9326283e7f1f65785",
+      "destination": "tests/test_research_notebook.py",
+      "destination_sha256": "68e7bc5081b38b8a06ed1e07307381bc083aad0231347e3b4ef9311035099086",
+      "usage": "reference imported and adapted; no runtime dependency on source repository"
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\tests\\test_grad_cam.py",
+      "source_sha256": "203989d88f45553c427cacc8ad73e2ae877ffad7d68af0eb571d74c9bf48a87c",
+      "destination": "tests/test_grad_cam.py",
+      "destination_sha256": "203989d88f45553c427cacc8ad73e2ae877ffad7d68af0eb571d74c9bf48a87c",
+      "usage": "reference imported and adapted; no runtime dependency on source repository"
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\artifacts\\final\\provenance\\frozen_input_manifest.csv",
+      "source_sha256": "0ef42dfedae58b0c70082da01f4a819fd0acef99fae7cf6b20e9a95efd0f25ad",
+      "destination": "artifacts/final/provenance/frozen_input_manifest.csv",
+      "destination_sha256": "0ef42dfedae58b0c70082da01f4a819fd0acef99fae7cf6b20e9a95efd0f25ad",
+      "usage": "reference imported and adapted; no runtime dependency on source repository"
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\artifacts\\final\\configs\\final_model_config.json",
+      "source_sha256": "ebfdd2b140d3aaceca91bde86ba81d80b7c268f05088b03ab173b358e3d3d445",
+      "destination": "artifacts/final/configs/final_model_config.json",
+      "destination_sha256": "ebfdd2b140d3aaceca91bde86ba81d80b7c268f05088b03ab173b358e3d3d445",
+      "usage": "reference imported and adapted; no runtime dependency on source repository"
+    }
+  ]
+}
