@@ -1,0 +1,87 @@
+{
+  "complete": false,
+  "runs": [
+    {
+      "model": "resnet18_b1",
+      "history_folds": [],
+      "group_oof_available": false
+    },
+    {
+      "model": "densenet121",
+      "history_folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "group_oof_available": true
+    },
+    {
+      "model": "deit_small",
+      "history_folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "group_oof_available": false
+    },
+    {
+      "model": "resnet18_c2",
+      "history_folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "group_oof_available": false
+    }
+  ],
+  "issues": [
+    "resnet18_b1: missing epoch history fold 0",
+    "resnet18_b1: missing epoch history fold 1",
+    "resnet18_b1: missing epoch history fold 2",
+    "resnet18_b1: missing epoch history fold 3",
+    "resnet18_b1: missing epoch history fold 4",
+    "resnet18_b1: missing verifiable five-fold group OOF",
+    "deit_small: missing verifiable five-fold group OOF",
+    "resnet18_c2: missing verifiable five-fold group OOF"
+  ],
+  "input_sha256": {
+    "notebooks\\results_v4\\environment.json": "987f95ee5043add06c61769295d48c1dbdf82211fd261b724294c80cc55d0d9e",
+    "notebooks\\results_v4\\resolved_config.json": "e576632341a6a49e89e457ed8640d971452deca0ec85f3dfaf0be6ee9a8bd8af",
+    "notebooks\\results_v4\\predictions_known_benchmark_stretch_manh_groups.csv": "071ec066ce2755e6f6def3be3a0aec149c7cc3b85351f66d579af26f48b8fb46",
+    "notebooks\\results_v4\\results_oof_validation.csv": "561a017ea06d91575d16eb8b8776cc8f36d6c9f8d7a370a37dbac5e1a7fe6453",
+    "notebooks\\results_v5\\environment.json": "987f95ee5043add06c61769295d48c1dbdf82211fd261b724294c80cc55d0d9e",
+    "notebooks\\results_v5\\resolved_config.json": "d6950080f345b3b2a5e769b9f745fda3ee001cf1f588b0604c69ee36441ef646",
+    "notebooks\\results_v5\\epoch_history_densenet121_robust_fold0.csv": "10706c9cd2604a4c183ae8649e665591f7fccdf37837ae407645bdd288806de9",
+    "notebooks\\results_v5\\epoch_history_densenet121_robust_fold1.csv": "806190c7e96e9180bf9f02cf2f83792f77d6a5fc5cddddda344bb175a72e1614",
+    "notebooks\\results_v5\\epoch_history_densenet121_robust_fold2.csv": "0dca9b32914d4cb94db1470543234f8cca05993ab729e338148aaaa9aec94bd6",
+    "notebooks\\results_v5\\epoch_history_densenet121_robust_fold3.csv": "45f9fb701b98665417984c83c30b1f5c3464fe92f09e5c24b9acc85f272c4169",
+    "notebooks\\results_v5\\epoch_history_densenet121_robust_fold4.csv": "d70e7a632e1e9ba6e0bdf090421be97c8f36ce8ae2d64f623550ff2ac12b341f",
+    "notebooks\\results_v5\\predictions_oof_densenet121_robust_groups.csv": "93f201dfa35c96d68899b9e98fa510340c94667bfb49f8aa9402674cf94a7bcc",
+    "notebooks\\results_v5\\predictions_known_benchmark_densenet121_robust_groups.csv": "6aeed7052e6ec18a3185f6393b5215a5ecc0b2cf75e67ff6fdede46441eda178",
+    "notebooks\\results_v5\\results_oof_validation.csv": "29e796b876276914ac2d43785083bd7df4cf1c121a0c8a404263e326125f31de",
+    "notebooks\\results_v6\\environment.json": "987f95ee5043add06c61769295d48c1dbdf82211fd261b724294c80cc55d0d9e",
+    "notebooks\\results_v6\\resolved_config.json": "ced6eb7612ad668cda03aaa06e56cba16914c4eda4735160053a8cd6969772ac",
+    "notebooks\\results_v6\\epoch_history_deit_small_fold0.csv": "d8df2ea64fdc88c0a0e419fa07c28eeaff8903a1ad07fc8a598d3c0d674d10e3",
+    "notebooks\\results_v6\\epoch_history_deit_small_fold1.csv": "8588aeef785014f8c7d68a4c4920983b723b6fc00ff00afa2f7d7c774e26f072",
+    "notebooks\\results_v6\\epoch_history_deit_small_fold2.csv": "7be0cd4e394a7c066a98258f2f1b5894603857d18685f14cb9954f7a913596bd",
+    "notebooks\\results_v6\\epoch_history_deit_small_fold3.csv": "c1a8f577d285fb99e83d98d471264aa8cb751d84d19ca656baec6da055dfd46b",
+    "notebooks\\results_v6\\epoch_history_deit_small_fold4.csv": "c27ef4b40eb88d9e5a8076cd93b72a88a2b57116c7a2646c31fe1fecc83ec243",
+    "notebooks\\results_v6\\predictions_known_benchmark_deit_small_groups.csv": "1cda01a2840559261bd8bd6c721ff4054fffd2a200795290eebf87ebed2c7ce0",
+    "notebooks\\results_v6\\results_deit_oof.csv": "56ee883ecf893b44ecce1e41d1169a38f01392fcd9ab8884b2ec49b0548eac91",
+    "notebooks\\results_c2_v6\\environment.json": "987f95ee5043add06c61769295d48c1dbdf82211fd261b724294c80cc55d0d9e",
+    "notebooks\\results_c2_v6\\resolved_config.json": "10334f2ba07cdac53faf5304970c005cb9140b2ed25701d85ced683aad568270",
+    "notebooks\\results_c2_v6\\epoch_history_resnet18_v6_fold0.csv": "b392884c46fbeacfeedb0b6addb2f0d715339b9ac7a55d19627c872cd22b595a",
+    "notebooks\\results_c2_v6\\epoch_history_resnet18_v6_fold1.csv": "3bc4a331fa6ac849c822ae428328bb66116529b8cc9e9e6b22591e0f149e1558",
+    "notebooks\\results_c2_v6\\epoch_history_resnet18_v6_fold2.csv": "3edbd8661c864d46a29828987047e3d317fae3571260155a734fbe3b33c9f478",
+    "notebooks\\results_c2_v6\\epoch_history_resnet18_v6_fold3.csv": "6aa2b1193f32ef6acec4364ef44b3f718ce019b0bf1ae6359a02ec4fa268cb90",
+    "notebooks\\results_c2_v6\\epoch_history_resnet18_v6_fold4.csv": "e78fa5fed86de006535a8183a6a6ad10846f5ce5f3aa90c8c1caa3805a836881",
+    "notebooks\\results_c2_v6\\results_c2_ensembles.csv": "4fd5350537173de0bf9e1318493b835ca3ba0b6fe229d4079147d103f83d2f07"
+  },
+  "benchmark_scope": "known benchmark; C2 not opened"
+}
