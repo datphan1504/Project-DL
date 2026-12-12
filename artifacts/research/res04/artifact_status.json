@@ -1,0 +1,34 @@
+{
+  "complete": false,
+  "issues": [
+    "Original ResNet18 and DeiT five-fold OOF unavailable; member thresholds and selection remain archived-summary evidence",
+    "Ten original checkpoints not verified by this prediction-only audit"
+  ],
+  "frozen_model": "equal probability mean: ResNet18 + DenseNet121",
+  "checkpoint_weights": [
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1
+  ],
+  "locked_threshold": 0.5872680097818375,
+  "oof_prevalence": 0.6677568819841919,
+  "benchmark_prevalence": 0.4742990654205608,
+  "oracle_used_for_selection": false,
+  "benchmark_scope": "previously seen benchmark; exploratory inference",
+  "input_sha256": {
+    "notebooks/results_v4/predictions_known_benchmark_stretch_manh_groups.csv": "071ec066ce2755e6f6def3be3a0aec149c7cc3b85351f66d579af26f48b8fb46",
+    "notebooks/results_v5/predictions_known_benchmark_densenet121_robust_groups.csv": "6aeed7052e6ec18a3185f6393b5215a5ecc0b2cf75e67ff6fdede46441eda178",
+    "notebooks/results_v6/predictions_known_benchmark_deit_small_groups.csv": "1cda01a2840559261bd8bd6c721ff4054fffd2a200795290eebf87ebed2c7ce0",
+    "artifacts/research/res04/reference/predictions/predictions_oof_final_ensemble_groups.csv": "cb48b1bf636e6ed1cfa6e5eaadedab19d5365ca59fb4b227fd32085739c6339f",
+    "notebooks/results_v6/results_final_ensembles.csv": "41c061457b0c31d8055aaffcb6c959f5a475bb3d9c30a090d949526acb340d56",
+    "notebooks/results_v5/results_two_model_ensemble.csv": "ce7eef5fe6452f3b47ad370992dd15c3c827e5cb946265c6b0ee390d58c12cdc",
+    "artifacts/research/res04/reference/predictions/predictions_benchmark_final_ensemble_groups.csv": "75e3cc4d10f7aed019162cb0d83448a81d0258fb91d8155e24ce0e3dc8290bd7"
+  }
+}

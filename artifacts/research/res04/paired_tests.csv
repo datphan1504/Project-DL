@@ -1,0 +1,6 @@
+baseline,variant,scope,n_normal_groups,fp_baseline,fp_variant,fixed_by_variant,broken_by_variant,net_fp_reduction,mcnemar_exact_p,spec_delta,spec_ci_low,spec_ci_high
+R,R+D,NORMAL-only; unadjusted exploratory exact test,225,52,40,12,0,12,0.00048828125,0.053333333333333344,0.026666666666666616,0.08444444444444443
+D,R+D,NORMAL-only; unadjusted exploratory exact test,225,44,40,6,2,4,0.2890625,0.01777777777777778,-0.004444444444444473,0.0444444444444444
+T,R+D,NORMAL-only; unadjusted exploratory exact test,225,77,40,37,0,37,1.4551915228366852e-11,0.1644444444444444,0.12,0.21333333333333337
+R+D,R+D+T,NORMAL-only; unadjusted exploratory exact test,225,40,49,0,9,-9,0.00390625,-0.039999999999999925,-0.06666666666666665,-0.01777777777777778
+R+D,R+D rank,NORMAL-only; unadjusted exploratory exact test,225,40,77,0,37,-37,1.4551915228366852e-11,-0.1644444444444444,-0.21333333333333337,-0.11555555555555563

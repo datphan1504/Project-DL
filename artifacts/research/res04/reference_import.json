@@ -1,0 +1,95 @@
+{
+  "files": [
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\src\\evaluation\\ensemble.py",
+      "destination": "src/evaluation/ensemble.py",
+      "sha256": "96da94fa606f37e97f7087376a81dc9bd5be01bc88e8d2a4fc3559b241349f42",
+      "evidence_only": false
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\scripts\\audit_res04.py",
+      "destination": "scripts/audit_res04.py",
+      "sha256": "1115d774b80093e521b80c170a58a774a7306195554173d9a0fadb91a8e0794a",
+      "evidence_only": false
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\scripts\\two_model_ensemble.py",
+      "destination": "scripts/two_model_ensemble.py",
+      "sha256": "c15c1f654587a3b4bf0d2cc4782c90e964ceff8280d704467fe8019f8cdbc2dd",
+      "evidence_only": false
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\scripts\\paired_factorial_tests.py",
+      "destination": "scripts/paired_factorial_tests.py",
+      "sha256": "f4257462907aabf6bf4dd3091b9c32377e7de570748543d378948f3c8191cdbe",
+      "evidence_only": false
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\tests\\test_ensemble.py",
+      "destination": "tests/test_ensemble.py",
+      "sha256": "26da3f698fe024416c4ddccde570a5eb0cee59dc162a8c6e379da4613937e1a8",
+      "evidence_only": false
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\docs\\res04_ensemble_and_paired_tests.md",
+      "destination": "docs/res04_ensemble_and_paired_tests.md",
+      "sha256": "2fa98254b8cae7098b6979c61a04c879d804024d7a8e97af0d73692308d381af",
+      "evidence_only": false
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\notebooks\\results_v4\\predictions_known_benchmark_stretch_manh_groups.csv",
+      "destination": "notebooks/results_v4/predictions_known_benchmark_stretch_manh_groups.csv",
+      "sha256": "071ec066ce2755e6f6def3be3a0aec149c7cc3b85351f66d579af26f48b8fb46",
+      "evidence_only": true
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\notebooks\\results_v4\\results_factorial_resize.csv",
+      "destination": "notebooks/results_v4/results_factorial_resize.csv",
+      "sha256": "db91eada333145b5790b6abf75fbf156f6f0576809c13019493e83dabec0eae6",
+      "evidence_only": true
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\notebooks\\results_v5\\predictions_known_benchmark_densenet121_robust_groups.csv",
+      "destination": "notebooks/results_v5/predictions_known_benchmark_densenet121_robust_groups.csv",
+      "sha256": "6aeed7052e6ec18a3185f6393b5215a5ecc0b2cf75e67ff6fdede46441eda178",
+      "evidence_only": true
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\notebooks\\results_v6\\predictions_known_benchmark_deit_small_groups.csv",
+      "destination": "notebooks/results_v6/predictions_known_benchmark_deit_small_groups.csv",
+      "sha256": "1cda01a2840559261bd8bd6c721ff4054fffd2a200795290eebf87ebed2c7ce0",
+      "evidence_only": true
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\notebooks\\results_v5\\results_two_model_ensemble.csv",
+      "destination": "notebooks/results_v5/results_two_model_ensemble.csv",
+      "sha256": "ce7eef5fe6452f3b47ad370992dd15c3c827e5cb946265c6b0ee390d58c12cdc",
+      "evidence_only": true
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\notebooks\\results_v6\\results_final_ensembles.csv",
+      "destination": "notebooks/results_v6/results_final_ensembles.csv",
+      "sha256": "41c061457b0c31d8055aaffcb6c959f5a475bb3d9c30a090d949526acb340d56",
+      "evidence_only": true
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\artifacts\\final\\predictions\\predictions_oof_final_ensemble_groups.csv",
+      "destination": "artifacts/research/res04/reference/predictions/predictions_oof_final_ensemble_groups.csv",
+      "sha256": "cb48b1bf636e6ed1cfa6e5eaadedab19d5365ca59fb4b227fd32085739c6339f",
+      "evidence_only": true
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\artifacts\\final\\predictions\\predictions_benchmark_final_ensemble_groups.csv",
+      "destination": "artifacts/research/res04/reference/predictions/predictions_benchmark_final_ensemble_groups.csv",
+      "sha256": "75e3cc4d10f7aed019162cb0d83448a81d0258fb91d8155e24ce0e3dc8290bd7",
+      "evidence_only": true
+    },
+    {
+      "source": "C:\\Users\\Sang\\Documents\\Deep Learning\\chest-xray-pneumonia-detection\\artifacts\\res04\\factorial_paired_tests.csv",
+      "destination": "artifacts/research/res04/factorial_paired_tests.csv",
+      "sha256": "91c5892c433704a88fec506884f66dba3d8f92e7de8b4d3c0578e6dad2a0d3ca",
+      "evidence_only": true
+    }
+  ],
+  "note": "Imported archived evidence, not new Project-DL training. Code hashes precede integration edits."
+}
