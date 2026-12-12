@@ -1,0 +1,15 @@
+candidate  threshold  tn  fp  fn  tp  specificity  sensitivity  threshold_evidence
+        R   0.413318 173  52   1 202     0.768889     0.995074    archived_summary
+        D   0.638860 181  44   1 202     0.804444     0.995074    archived_summary
+        T   0.106037 148  77   1 202     0.657778     0.995074    archived_summary
+      R+D   0.587268 185  40   1 202     0.822222     0.995074 frozen_ensemble_oof
+      R+T   0.449920 177  48   1 202     0.786667     0.995074    archived_summary
+      D+T   0.456375 173  52   1 202     0.768889     0.995074    archived_summary
+    R+D+T   0.511123 176  49   1 202     0.782222     0.995074    archived_summary
+ R+D rank   0.353951 148  77   1 202     0.657778     0.995074    archived_summary
+baseline  variant                                          scope  n_normal_groups  fp_baseline  fp_variant  fixed_by_variant  broken_by_variant  net_fp_reduction  mcnemar_exact_p  spec_delta  spec_ci_low  spec_ci_high
+       R      R+D NORMAL-only; unadjusted exploratory exact test              225           52          40                12                  0                12     4.882812e-04    0.053333     0.026667      0.084444
+       D      R+D NORMAL-only; unadjusted exploratory exact test              225           44          40                 6                  2                 4     2.890625e-01    0.017778    -0.004444      0.044444
+       T      R+D NORMAL-only; unadjusted exploratory exact test              225           77          40                37                  0                37     1.455192e-11    0.164444     0.120000      0.213333
+     R+D    R+D+T NORMAL-only; unadjusted exploratory exact test              225           40          49                 0                  9                -9     3.906250e-03   -0.040000    -0.066667     -0.017778
+     R+D R+D rank NORMAL-only; unadjusted exploratory exact test              225           40          77                 0                 37               -37     1.455192e-11   -0.164444    -0.213333     -0.115556

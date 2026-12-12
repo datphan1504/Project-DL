@@ -1,0 +1,59 @@
+{
+  "project": "Project-DL",
+  "date": "2026-12-12",
+  "python": "3.13.12 | packaged by Anaconda, Inc. | (main, Feb 24 2026, 16:05:56) [MSC v.1942 64 bit (AMD64)]",
+  "checks": [
+    {
+      "command": "python -m black src/ tests/ scripts/audit_res04.py scripts/two_model_ensemble.py scripts/paired_factorial_tests.py",
+      "exit_code": 0,
+      "log": "artifacts/research/res04/qa_1.log"
+    },
+    {
+      "command": "python -X utf8 -m isort src/ tests/ scripts/audit_res04.py scripts/two_model_ensemble.py scripts/paired_factorial_tests.py",
+      "exit_code": 0,
+      "log": "artifacts/research/res04/qa_2.log"
+    },
+    {
+      "command": "python -m flake8 src/ tests/ scripts/audit_res04.py scripts/two_model_ensemble.py scripts/paired_factorial_tests.py",
+      "exit_code": 0,
+      "log": "artifacts/research/res04/qa_3.log"
+    },
+    {
+      "command": "python -X utf8 scripts/two_model_ensemble.py --audit",
+      "exit_code": 0,
+      "log": "artifacts/research/res04/qa_4.log"
+    },
+    {
+      "command": "python -X utf8 scripts/audit_res04.py --strict",
+      "exit_code": 1,
+      "log": "artifacts/research/res04/qa_5.log"
+    },
+    {
+      "command": "python -m pytest tests/",
+      "exit_code": 1,
+      "log": "artifacts/research/res04/qa_6.log"
+    },
+    {
+      "command": "python -m pytest tests/",
+      "exit_code": 0,
+      "environment": "outside sandbox; Git Bash; workspace TEMP/TMP; PYTHONUTF8=1",
+      "passed": 150,
+      "duration_seconds": 50.78
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0
+    }
+  ],
+  "packages": {
+    "black": "26.12.0",
+    "isort": "9.0.2",
+    "flake8": "7.5.0",
+    "pytest": "9.1.1",
+    "numpy": "2.5.3",
+    "pandas": "3.0.6",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1"
+  },
+  "evidence_checksums_verified": 9
+}
