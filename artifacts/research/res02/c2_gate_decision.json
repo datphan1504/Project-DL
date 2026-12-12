@@ -1,0 +1,10 @@
+{
+  "winner": "E0 R_v4+D",
+  "threshold": 0.5872680097818375,
+  "full_run": false,
+  "open_benchmark": false,
+  "reason": "incomplete_or_smoke_run",
+  "selection_rule": "specificity(0.005) -> HSAS(0.002) -> NLL -> members -> E0",
+  "evidence": "archived_OOF_summary_only",
+  "historical_selection_reason": "E0_wins_oof"
+}

@@ -1,0 +1,3 @@
+# Keep the Kaggle runtime's CUDA torch/torchvision; do not install CPU requirements.txt.
+-r requirements-notebook.txt
+timm==1.0.22
