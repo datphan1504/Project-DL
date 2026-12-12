@@ -1,0 +1,33 @@
+{
+  "complete": false,
+  "issues": [
+    "C3 raw fold-level verifier predictions unavailable; summary gate only",
+    "ResNet18 factorial raw five-fold OOF unavailable; thresholds checked from archived summary"
+  ],
+  "input_sha256": {
+    "notebooks/results_v4/results_factorial_resize.csv": "db91eada333145b5790b6abf75fbf156f6f0576809c13019493e83dabec0eae6",
+    "notebooks/results_v4/predictions_known_benchmark_resnet18_groups.csv": "1037cc9bfc9766502ffebbecb8dd5fe243c1cf2eeccb33ea925bd5a2e2863504",
+    "notebooks/results_v4/predictions_known_benchmark_stretch_nhe_groups.csv": "e7a47525a9904f2cd140ed0a970905a7126a32c66d1aab1644a4c755f05c145b",
+    "notebooks/results_v4/predictions_known_benchmark_augment_manh_groups.csv": "94959ca3331a71eca4a8d2bf88007512075766c2d72e8bd740745ec296e586d6",
+    "notebooks/results_v4/predictions_known_benchmark_stretch_manh_groups.csv": "071ec066ce2755e6f6def3be3a0aec149c7cc3b85351f66d579af26f48b8fb46",
+    "notebooks/results_v5/predictions_oof_densenet121_robust_groups.csv": "93f201dfa35c96d68899b9e98fa510340c94667bfb49f8aa9402674cf94a7bcc",
+    "notebooks/results_stage_b/predictions_oof_densenet_hn2_groups.csv": "a0cfada9cf69f760546967cd789dfde3aac5179e28ee7ac01318e58f7cbefd27",
+    "notebooks/results_stage_b/epoch_history_densenet_hn2_fold0.csv": "3d9b2f9632b67ec0b138b9014f93721a1be5ef0319772a608c40b4fd19797033",
+    "notebooks/results_stage_b/hard_negative_groups_fold0.csv": "3615e8e176c1b88ecf913975b14825643cb36674d7a20962589b1c28dd065b94",
+    "notebooks/results_stage_b/epoch_history_densenet_hn2_fold1.csv": "fef15430f40ebc8e166e1905bbb11e992d59e9ed41cbb9ed2cb09fe032fdfc2b",
+    "notebooks/results_stage_b/hard_negative_groups_fold1.csv": "2c708ea966df4df0610b797da35ddf6fcd122bc7ad13b9efb0aa35cca789d134",
+    "notebooks/results_stage_b/epoch_history_densenet_hn2_fold2.csv": "c5a77b3154d55250b5570a5ecaac64d5a24f306640eb9b4b2c913a3793b6b93f",
+    "notebooks/results_stage_b/hard_negative_groups_fold2.csv": "ec9ef8c20a41bc1bb977356278f7464938de75bb7c95f8d14476f61f03b300da",
+    "notebooks/results_stage_b/epoch_history_densenet_hn2_fold3.csv": "91561459cad2bb3d21ee5d6fa5538bdaab8a06fa7bab7a0d75cc87e5b2c53f6b",
+    "notebooks/results_stage_b/hard_negative_groups_fold3.csv": "559260726c498c109c7488f1d93a09ff16c57ca6ea0d7b0039ebdecb0fbf8d9f",
+    "notebooks/results_stage_b/epoch_history_densenet_hn2_fold4.csv": "5c0a2c286fed454779582234685543cb76f9ce0f87964ba7700542981c0dda1e",
+    "notebooks/results_stage_b/hard_negative_groups_fold4.csv": "31d2ace26f7386ce007a259f106e69e963e162bf8d7d6201dd92eda99288c371",
+    "notebooks/results_c3/results_c3_frozen_verifiers.csv": "e7c089353426c278a2675c3007b84b5e01dcefa1c78f04ebfd9280495bb65543",
+    "notebooks/results_c3/results_c3_gates.csv": "cc1174badc75c3f682ac267d5ee05c03be18e153c8182bc645a273b1194cbcd4",
+    "notebooks\\results_c3\\feature_manifest.json": "8a8878ec84b98196073a2580acf63f7a44a6e968b661ce41dcf639fe06940eab"
+  },
+  "stage_b_kept_original_folds": 5,
+  "stage_b_max_abs_oof_difference": 0.0,
+  "c3_benchmark_opened_by_audit": false,
+  "historical_c3_metrics": "pre-fix cascade; not recomputed by this audit"
+}

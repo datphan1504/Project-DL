@@ -1,0 +1,3 @@
+# Optional C3 runtime. Keep Kaggle's CUDA torch/torchvision installation.
+-r requirements-research.txt
+torchxrayvision==1.5.2

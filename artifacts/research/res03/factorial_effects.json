@@ -1,0 +1,10 @@
+{
+  "resize_at_light_fp_delta": -15,
+  "resize_at_strong_fp_delta": -21,
+  "augmentation_at_letterbox_fp_delta": -1,
+  "augmentation_at_stretch_fp_delta": -7,
+  "joint_fp_delta": -22,
+  "interaction_fp_delta": -6,
+  "architecture": "ResNet18 in all four cells",
+  "scope": "exploratory known benchmark; cell-specific frozen OOF thresholds"
+}
