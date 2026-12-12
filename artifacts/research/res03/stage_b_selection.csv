@@ -1,0 +1,6 @@
+fold,selected_epoch,kept_original,training_normals,hard_normals,max_abs_oof_difference
+0,0,True,976,244,0.0
+1,0,True,975,244,0.0
+2,0,True,975,244,0.0
+3,0,True,975,244,0.0
+4,0,True,975,244,0.0

@@ -1,0 +1,40 @@
+{
+  "project": "Project-DL",
+  "date": "2026-12-12",
+  "python": "3.13.12",
+  "versions": {
+    "black": "26.12.0",
+    "isort": "9.0.2",
+    "flake8": "7.5.0",
+    "pytest": "9.1.1",
+    "torch": "2.15.0+cpu",
+    "numpy": "2.5.3",
+    "pandas": "3.0.6"
+  },
+  "checks": {
+    "black": {
+      "exit_code": 0,
+      "output": "All done! \u2728 \ud83c\udf70 \u2728\n47 files would be left unchanged.\n"
+    },
+    "isort": {
+      "exit_code": 0,
+      "output": ""
+    },
+    "flake8": {
+      "exit_code": 0,
+      "output": ""
+    },
+    "strict_audit": {
+      "exit_code": 1,
+      "output": "{\n  \"resize_at_light_fp_delta\": -15,\n  \"resize_at_strong_fp_delta\": -21,\n  \"augmentation_at_letterbox_fp_delta\": -1,\n  \"augmentation_at_stretch_fp_delta\": -7,\n  \"joint_fp_delta\": -22,\n  \"interaction_fp_delta\": -6,\n  \"architecture\": \"ResNet18 in all four cells\",\n  \"scope\": \"exploratory known benchmark; cell-specific frozen OOF thresholds\"\n}\nStage B: 5/5 kept epoch zero\nC3 archived gain gate: insufficient_source_gain; benchmark stays closed\n"
+    }
+  },
+  "pytest": {
+    "passed": 143,
+    "subtests_passed": 8,
+    "exit_code": 0,
+    "environment": "outside sandbox; Git Bash; workspace TEMP/TMP; PYTHONUTF8=1"
+  },
+  "notebook_syntax": "22 code cells valid with Python 3.10 grammar",
+  "gpu_training_run": false
+}

@@ -1,0 +1,20 @@
+{
+  "full_oof_verified": false,
+  "eligible_verifiers": [],
+  "go_partial_finetune": false,
+  "open_benchmark": false,
+  "benchmark_loaded": false,
+  "reason": "incomplete_oof",
+  "rule": "V1/V2: sensitivity >= .97 and (delta spec >= .005 or HSAS >= .01)",
+  "delta_specificity": {
+    "V1_all": 0.0016406890894173909,
+    "V2_rsna": -0.0024610336341264194
+  },
+  "delta_hsas_97": {
+    "V1_all": 0.0036817697837832064,
+    "V2_rsna": 0.0020284631386052743
+  },
+  "historical_summary_passes_gain": false,
+  "historical_summary_reason": "insufficient_source_gain",
+  "evidence": "archived_summary_only; no raw C3 verifier OOF provided"
+}
