@@ -128,7 +128,7 @@ Ví dụ khi chạy **fold 0**, các dòng `partition=development` có `fold=0` 
 | **1 · Data & Splits** | #1–#5 | [`src/dataset.py`](src/dataset.py), [`src/data/`](src/data/), [`scripts/`](scripts/), [`configs/data/`](configs/data/), [`tests/`](tests/) | Manifest, split và API DataLoader cho Member 2–4. Lưu báo cáo ở [`reports/data/`](reports/data/). |
 | **2 · Core & CI** | #6–#10 | [`src/models/`](src/models/), [`configs/baseline/`](configs/baseline/), [`tests/core/`](tests/core/), [`.github/workflows/`](.github/workflows/). Đặt CLI train/evaluate trong `src/`. | Cấu hình, checkpoint, log và dự đoán baseline ở [`artifacts/baseline/`](artifacts/baseline/) cho Member 3–4. |
 | **3 · Research & Ensemble** | #11–#15 | [`src/evaluation/`](src/evaluation/), [`configs/experiments/`](configs/experiments/), [`notebooks/`](notebooks/) | Dự đoán out-of-fold, kết quả thí nghiệm, checkpoint và ngưỡng ensemble ở [`artifacts/research/`](artifacts/research/) cho Member 4–5. |
-| **4 · Audit & XAI** | #16–#20 | [`src/audit/`](src/audit/), [`src/explainability/`](src/explainability/), [`tests/xai/`](tests/xai/) | API Grad-CAM, báo cáo kiểm toán và giới hạn ở [`reports/audit/`](reports/audit/) cho Member 3 và 5. |
+| **4 · Audit & XAI** | #16–#20 | [`src/evaluation/`](src/evaluation/), [`src/explainability/`](src/explainability/), [`tests/`](tests/) | Kiểm toán đường tắt JPEG/biến nhiễu, hiệu chuẩn xác suất, probing tầng ẩn, Grad-CAM đồng thuận ở [`artifacts/final/explainability/`](artifacts/final/explainability/) và chuỗi báo cáo ở [`reports/`](reports/) cho Member 3 và 5. |
 | **5 · Provenance, Demo & Docs** | #21–#25 | [`app/`](app/), [`clinical_review_package/`](clinical_review_package/), [`reports/final/`](reports/final/), [`slides/`](slides/) | Bản kết quả đóng băng có checksum ở [`artifacts/final/`](artifacts/final/), demo, báo cáo, Model Card và slide cho cả nhóm. |
 
 ## Đưa thay đổi lên GitHub
@@ -173,3 +173,29 @@ trong full checkout **Project-DL**. Biến `CXR_RUN_MODE` chọn `smoke`, `full`
 Notebook gọi recipe B1/v5 của `src.research`, khóa ngưỡng ensemble trên pooled
 OOF trước benchmark rồi xuất phân tích lỗi và Grad-CAM. Không phụ thuộc repo
 tham khảo khi thực thi. Sinh lại bằng `python scripts/make_notebook_research_complete.py`.
+
+## XAI-01..05 · Kiểm toán shortcut, hiệu chuẩn xác suất & Grad-CAM hậu kiểm
+
+Chuỗi kiểm toán thiên lệch và giải thích hậu kiểm của Thành viên 4 làm rõ nguyên
+nhân validation nội bộ bão hòa nhưng độ đặc hiệu sụt giảm trên tập test, tuân
+thủ nguyên tắc không tối ưu ngược trên benchmark:
+
+- **XAI-01 (Shortcut & JPEG Audit):** [`src/evaluation/nuisance_features.py`](src/evaluation/nuisance_features.py)
+  và `scripts/jpeg_encoding_audit.py` chứng minh riêng bảng lượng tử hóa JPEG
+  đã tách riêng nhãn lớp ở **96.6%** ảnh development (`train/NORMAL` ~95.5 so
+  với `train/PNEUMONIA` và `test` ~75.0), với độ chồng lấn theo vector nhiễu chỉ
+  **0.4%**.
+- **XAI-02 (Prior Shift & Calibration):** [`src/evaluation/label_shift.py`](src/evaluation/label_shift.py)
+  và [`src/evaluation/calibration.py`](src/evaluation/calibration.py) bác bỏ giả
+  định label shift thuần túy (KS trong `NORMAL` cao gấp 5.7–8.3 lần `PNEUMONIA`)
+  và kiểm chứng bất biến đơn điệu pre-/post-ensemble.
+- **XAI-03 (Representation Probing):** `scripts/representation_audit.py` và
+  `scripts/error_probe_checks.py` đo linear probe đọc miền thu nhận đạt ROC-AUC
+  **0.94–0.98** ngay từ `layer1` kèm kiểm định hướng phân tách với phân phối
+  null hoán vị.
+- **XAI-04 (Multi-Architecture Grad-CAM):** [`src/explainability/grad_cam.py`](src/explainability/grad_cam.py)
+  và `scripts/generate_ensemble_gradcam.py` quản lý hooks an toàn bằng
+  `try...finally`, tổng hợp bản đồ nhiệt đồng thuận (trung vị & IQR 5 fold) cho
+  `ResNet18` và `DenseNet121` tại [`artifacts/final/explainability/`](artifacts/final/explainability/).
+- **XAI-05 (Unit Tests & Audit Reports):** bộ test CPU cho calibration, label
+  shift, Grad-CAM và chuỗi báo cáo khoa học có thứ tự đọc tại [`reports/README.md`](reports/README.md).
