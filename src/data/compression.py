@@ -1,8 +1,9 @@
-"""Deterministic JPEG encoding for manipulation checks."""
+"""Deterministic JPEG encoding and cache resizing for manipulation checks."""
 
 from dataclasses import dataclass
 from io import BytesIO
 
+import numpy as np
 from PIL import Image
 
 
@@ -27,6 +28,37 @@ def encode_jpeg(image: Image.Image, quality: int) -> bytes:
             progressive=False,
         )
         return encoded.getvalue()
+
+
+def resize_for_cache(image: Image.Image, size: int, mode: str) -> np.ndarray:
+    """Resize a radiograph to the 8-bit cache grid used by Baseline v4 audits.
+
+    Args:
+        image: Source PIL image.
+        size: Output square side length in pixels.
+        mode: Either ``"stretch"`` or ``"letterbox"``.
+
+    Returns:
+        Grayscale ``uint8`` array shaped ``(size, size)``.
+
+    Raises:
+        ValueError: If ``mode`` is not ``"stretch"`` or ``"letterbox"``, or if
+            ``size`` is not positive.
+    """
+    if size < 1:
+        raise ValueError("Cache size must be positive.")
+    gray = image.convert("L")
+    if mode == "stretch":
+        return np.asarray(
+            gray.resize((size, size), Image.Resampling.BILINEAR), dtype=np.uint8
+        )
+    if mode != "letterbox":
+        raise ValueError(f"Unsupported resize mode: {mode!r}")
+    gray.thumbnail((size, size), Image.Resampling.BILINEAR)
+    array = np.asarray(gray, dtype=np.uint8)
+    canvas = Image.new("L", (size, size), color=int(np.median(array)))
+    canvas.paste(gray, ((size - gray.width) // 2, (size - gray.height) // 2))
+    return np.asarray(canvas, dtype=np.uint8)
 
 
 @dataclass(frozen=True)
