@@ -218,32 +218,59 @@ def load_samples(directory: Path = SHOWCASE_DIR) -> list[Sample]:
 
 
 def probability_chart(p_group: float, threshold: float) -> alt.LayerChart:
-    """Horizontal ``p_group`` bar on a ``[0, 1]`` track with the locked threshold."""
-    track = alt.Chart(pd.DataFrame({"x": [1.0]})).mark_bar(
-        color=TRACK, size=26, cornerRadius=4
+    """Horizontal ``p_group`` bar on a ``[0, 1]`` track with the locked threshold.
+
+    Args:
+        p_group: Case probability of PNEUMONIA.
+        threshold: Locked decision threshold.
+
+    Returns:
+        Altair chart; every layer shares one ``[0, 1]`` x scale.
+    """
+    scale = alt.Scale(domain=[0, 1], nice=False)
+    axis = alt.Axis(
+        title=None,
+        values=[0, 0.25, 0.5, 0.75, 1],
+        format=".2f",
+        grid=False,
+        domain=False,
+        tickColor="#c2c2c2",
+        labelColor="#666666",
     )
-    bar = alt.Chart(pd.DataFrame({"x": [p_group]})).mark_bar(
-        color=ORANGE if p_group >= threshold else BLUE, size=26, cornerRadius=4
+    x = alt.X("start:Q", scale=scale, axis=axis)
+    bars = pd.DataFrame(
+        {"start": [0.0, 0.0], "end": [1.0, p_group], "kind": ["track", "value"]}
     )
-    axis = alt.X(
-        "x:Q",
-        scale=alt.Scale(domain=[0, 1]),
-        axis=alt.Axis(title="p_group (xác suất PNEUMONIA của ca)", format=".1f"),
+    color = ORANGE if p_group >= threshold else BLUE
+    bar = (
+        alt.Chart(bars)
+        .mark_bar(size=20, cornerRadius=4)
+        .encode(
+            x=x,
+            x2="end:Q",
+            color=alt.Color(
+                "kind:N",
+                scale=alt.Scale(domain=["track", "value"], range=[TRACK, color]),
+                legend=None,
+            ),
+        )
     )
-    rule = alt.Chart(pd.DataFrame({"x": [threshold]})).mark_rule(
-        color=INK, strokeWidth=2
+    mark = pd.DataFrame({"start": [threshold], "text": [f"ngưỡng {threshold:.6f}"]})
+    rule = (
+        alt.Chart(mark)
+        .mark_rule(color=INK, strokeWidth=2)
+        .encode(x=x, y=alt.value(10), y2=alt.value(54))
     )
     label = (
-        alt.Chart(
-            pd.DataFrame({"x": [threshold], "t": [f"ngưỡng khóa {threshold:.6f}"]})
-        )
-        .mark_text(align="left", dx=5, dy=-20, color=INK, fontSize=12)
-        .encode(x="x:Q", text="t:N")
+        alt.Chart(mark)
+        .mark_text(align="center", baseline="bottom", color=INK, fontSize=12)
+        .encode(x=x, y=alt.value(8), text="text:N")
     )
     return (
-        alt.layer(track.encode(x=axis), bar.encode(x=axis), rule.encode(x="x:Q"), label)
-        .properties(height=80)
+        alt.layer(bar, rule, label)
+        .properties(height=64)
         .configure_view(stroke=None)
+        .configure_axis(labelFontSize=11)
     )
 
 
@@ -280,48 +307,78 @@ def image_table(result: dict[str, Any]) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def verdict_markdown(result: dict[str, Any]) -> str:
+    """Case verdict line with a colored marker and plain ink text."""
+    color = ORANGE if result["prediction"] else BLUE
+    return (
+        f"<div style='font-size:1.6rem;font-weight:700;color:{INK};"
+        f"display:flex;align-items:center;gap:.6rem'>"
+        f"<span style='width:.9rem;height:.9rem;border-radius:50%;"
+        f"background:{color};display:inline-block'></span>"
+        f"{result['label']}</div>"
+    )
+
+
 def render_result(
     result: dict[str, Any], files: list[tuple[str, bytes]], truth: str | None
 ) -> None:
-    """Draw the decision, threshold, disclaimer, table and images."""
+    """Draw the case decision next to its images.
+
+    Args:
+        result: ``/predict`` payload.
+        files: Uploaded ``(name, bytes)`` pairs, in request order.
+        truth: Ground-truth text for showcase cases, else ``None``.
+    """
     threshold = result["threshold"]
-    st.subheader(f"Kết quả ca `{result['group_id']}`: {result['label']}")
-    st.warning(DISCLAIMER, icon="⚠️")
-    left, mid, right = st.columns(3)
-    left.metric("p_group", f"{result['p_group']:.4f}")
-    mid.metric("Ngưỡng khóa OOF", f"{threshold:.6f}")
-    right.metric("Thời gian suy luận", f"{result['latency_ms']:.0f} ms")
-    st.altair_chart(probability_chart(result["p_group"], threshold), width="stretch")
-    st.caption(
-        f"Quy tắc: p_group ≥ {threshold:.6f} → PNEUMONIA, ngược lại NORMAL. "
-        f"p_group là trung bình xác suất của {len(result['images'])} ảnh trong ca."
-    )
-    if truth:
-        st.info(f"Nhãn thật của ca mẫu: **{truth}**")
-
-    st.markdown("**Xác suất PNEUMONIA theo từng nhánh**")
-    st.dataframe(image_table(result), hide_index=True, width="stretch")
-
-    has_cam = any(image["gradcam_png_base64"] for image in result["images"])
-    alpha = 0.45
-    if has_cam:
-        alpha = st.slider("Độ trong suốt Grad-CAM", 0.0, 1.0, 0.45, 0.05)
-    else:
-        st.info(
-            "Grad-CAM đồng thuận chỉ có ở chế độ live_ensemble (cần 10 "
-            "checkpoint). Đang hiển thị ảnh gốc."
-        )
     data = dict(files)
-    for image in result["images"]:
-        columns = st.columns(3 if has_cam else 1)
-        columns[0].image(data[image["filename"]], caption=image["filename"])
-        for column, (arch, encoded) in zip(
-            columns[1:], (image["gradcam_png_base64"] or {}).items()
-        ):
-            column.image(
-                overlay(data[image["filename"]], encoded, alpha),
-                caption=f"Grad-CAM đồng thuận {arch}",
+    has_cam = any(image["gradcam_png_base64"] for image in result["images"])
+    with st.container(border=True):
+        st.markdown(f"#### Kết quả ca {result['group_id']}")
+        images, summary = st.columns([2, 3], gap="large")
+        with summary:
+            st.markdown(verdict_markdown(result), unsafe_allow_html=True)
+            st.caption("Không thay thế chẩn đoán lâm sàng của bác sĩ.")
+            left, mid, right = st.columns(3)
+            left.metric("Xác suất ca (p_group)", f"{result['p_group']:.4f}")
+            mid.metric("Ngưỡng khóa OOF", f"{threshold:.6f}")
+            right.metric("Thời gian suy luận", f"{result['latency_ms']:.0f} ms")
+            st.altair_chart(
+                probability_chart(result["p_group"], threshold), width="stretch"
             )
+            st.caption(
+                f"p_group ≥ {threshold:.6f} → PNEUMONIA, ngược lại NORMAL. "
+                f"p_group là trung bình xác suất của {len(result['images'])} ảnh."
+            )
+            if truth:
+                st.markdown(f"Nhãn thật của ca mẫu: **{truth}**")
+            st.markdown("**Xác suất PNEUMONIA theo từng nhánh**")
+            st.dataframe(
+                image_table(result),
+                hide_index=True,
+                width="stretch",
+                column_config={
+                    name: st.column_config.NumberColumn(format="%.4f")
+                    for name in ("ResNet18", "DenseNet121", "Ensemble")
+                },
+            )
+        with images:
+            alpha = 0.45
+            if has_cam:
+                alpha = st.slider("Độ trong suốt Grad-CAM", 0.0, 1.0, 0.45, 0.05)
+            for image in result["images"]:
+                original = data[image["filename"]]
+                maps = image["gradcam_png_base64"] or {}
+                columns = st.columns(1 + len(maps))
+                columns[0].image(original, caption=image["filename"])
+                for column, (arch, encoded) in zip(columns[1:], maps.items()):
+                    column.image(
+                        overlay(original, encoded, alpha), caption=f"Grad-CAM {arch}"
+                    )
+            if not has_cam:
+                st.caption(
+                    "Grad-CAM đồng thuận chỉ có ở chế độ live_ensemble "
+                    "(cần 10 checkpoint)."
+                )
 
     with st.expander("Giới hạn nghiên cứu"):
         for item in LIMITATIONS:
@@ -337,7 +394,6 @@ def cached_backend() -> Backend:
 def main() -> None:
     """Render the demo page."""
     st.set_page_config(page_title="Demo X-quang viêm phổi", layout="wide")
-    st.title("Phát hiện viêm phổi trên X-quang ngực")
     try:
         backend = cached_backend()
         info = backend.info()
@@ -345,44 +401,55 @@ def main() -> None:
         st.error(f"Không khởi động được tầng suy luận: {error}")
         st.stop()
     threshold = info["threshold"]
-    st.caption(
-        f"Ensemble ResNet18 + DenseNet121 · chế độ `{info['mode']}` · "
-        f"ngưỡng khóa OOF **{threshold:.6f}** · nguồn: {backend.name}"
-    )
-    st.warning(DISCLAIMER, icon="⚠️")
-
+    live = info["mode"] == LIVE
     samples = load_samples()
-    source = st.radio("Nguồn ảnh", ["Ca mẫu đóng băng", "Tải ảnh lên"], horizontal=True)
-    truth = None
-    if source == "Ca mẫu đóng băng":
-        by_category = {s.category: s for s in samples}
-        category = st.selectbox(
-            "Chọn ca mẫu (chạy tức thì, không cần GPU)",
-            list(by_category),
-            format_func=lambda key: by_category[key].title,
-        )
-        sample = by_category[category]
-        files = [(sample.filename, sample.path.read_bytes())]
-        group_id = sample.category
-        truth = f"{sample.class_name} ({sample.category})"
-    else:
-        uploads = st.file_uploader(
-            "Một hoặc nhiều ảnh X-quang của cùng một ca chụp (JPEG/PNG)",
-            type=["jpg", "jpeg", "png"],
-            accept_multiple_files=True,
-        )
-        files = [(upload.name, upload.getvalue()) for upload in uploads or []]
-        group_id = st.text_input("Mã ca", value="ca-1", max_chars=128)
-        if info["mode"] != LIVE:
-            st.info(
-                "Chế độ frozen_showcase chỉ có kết quả đóng băng cho 4 ca mẫu: "
-                + ", ".join(s.filename for s in samples)
-            )
 
-    gradcam = st.checkbox(
-        "Tính Grad-CAM", value=info["mode"] == LIVE, disabled=info["mode"] != LIVE
-    )
-    if st.button("Chạy suy luận", type="primary", disabled=not files):
+    with st.sidebar:
+        st.header("Đầu vào")
+        source = st.radio("Nguồn ảnh", ["Ca mẫu đóng băng", "Tải ảnh lên"])
+        truth = None
+        if source == "Ca mẫu đóng băng":
+            by_category = {s.category: s for s in samples}
+            category = st.selectbox(
+                "Ca mẫu (chạy tức thì, không cần GPU)",
+                list(by_category),
+                format_func=lambda key: by_category[key].title,
+            )
+            sample = by_category[category]
+            files = [(sample.filename, sample.path.read_bytes())]
+            group_id = sample.category
+            truth = f"{sample.class_name} ({sample.category})"
+        else:
+            uploads = st.file_uploader(
+                "Ảnh X-quang của cùng một ca (JPEG/PNG)",
+                type=["jpg", "jpeg", "png"],
+                accept_multiple_files=True,
+            )
+            files = [(upload.name, upload.getvalue()) for upload in uploads or []]
+            group_id = st.text_input("Mã ca", value="ca-1", max_chars=128)
+            if not live:
+                st.caption(
+                    "Chế độ frozen_showcase chỉ có kết quả cho 4 ảnh mẫu: "
+                    + ", ".join(s.filename for s in samples)
+                )
+        gradcam = st.checkbox("Tính Grad-CAM", value=live, disabled=not live)
+        run = st.button(
+            "Chạy suy luận", type="primary", disabled=not files, width="stretch"
+        )
+        st.divider()
+        st.subheader("Mô hình")
+        st.markdown(
+            f"- Ensemble ResNet18 + DenseNet121\n"
+            f"- Chế độ: `{info['mode']}`\n"
+            f"- Ngưỡng khóa OOF: **{threshold:.6f}**\n"
+            f"- Checkpoint đã xác thực: {info['checkpoints_verified']}"
+            f"/{info['checkpoints_registered']}\n"
+            f"- Nguồn: {backend.name}"
+        )
+
+    st.title("Phát hiện viêm phổi trên X-quang ngực")
+    st.warning(DISCLAIMER, icon="⚠️")
+    if run:
         try:
             with st.spinner("Đang suy luận…"):
                 result = backend.predict(files, group_id or "case", gradcam)
@@ -393,6 +460,8 @@ def main() -> None:
     stored = st.session_state.get("result")
     if stored and stored[1] == files:
         render_result(*stored)
+    else:
+        st.info("Chọn ca mẫu hoặc tải ảnh ở thanh bên trái, rồi bấm **Chạy suy luận**.")
 
 
 if __name__ == "__main__":

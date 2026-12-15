@@ -95,10 +95,12 @@ def test_ui_shows_threshold_and_disclaimer_on_result_screen(
         app.button[0].click().run()
         assert not app.exception and not app.error
         text = page_text(app)
-        assert f"Kết quả ca `{category}`: {label}" in text
+        assert f"Kết quả ca {category}" in text and f"{label}</div>" in text
         assert f"Ngưỡng khóa OOF {THRESHOLD}" in text
         assert DISCLAIMER in [w.value for w in app.warning]
         assert "Thời gian suy luận" in text and "ms" in text
+        table = app.dataframe[0].value
+        assert table[["ResNet18", "DenseNet121"]].notna().all().all()
 
 
 def test_local_backend_scores_many_images_as_one_case(

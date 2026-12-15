@@ -280,6 +280,8 @@ class InferenceEngine:
                 "filename": rows["filename"],
                 "group_id": rows["group_id"],
                 "category": rows["category"],
+                "p_resnet18": rows["p_resnet18"],
+                "p_densenet121": rows["p_densenet121"],
                 "p_pneumonia": rows["p_ensemble_image"],
             }
         )
@@ -297,10 +299,12 @@ def load_showcase(root: Path, registry: FrozenModelConfig) -> pd.DataFrame:
         registry: Frozen configuration supplying the threshold.
 
     Returns:
-        Case manifest with one row per showcased image.
+        Case manifest with one row per showcased image, plus the five-fold
+        mean probability of each architecture family.
 
     Raises:
-        ValueError: The stored cases disagree with the locked threshold.
+        ValueError: The stored cases disagree with the locked threshold or
+            the family means do not reproduce the ensemble probability.
     """
     cases = pd.read_csv(root / SHOWCASE_DIR / "gradcam_case_manifest.csv")
     if not np.allclose(cases["threshold"], registry.threshold, rtol=0, atol=1e-12):
@@ -308,4 +312,12 @@ def load_showcase(root: Path, registry: FrozenModelConfig) -> pd.DataFrame:
     decided = (cases["p_ensemble_group"] >= registry.threshold).astype(int)
     if not decided.eq(cases["prediction"]).all():
         raise ValueError("Showcase predictions disagree with the locked threshold.")
+    members = pd.read_csv(root / SHOWCASE_DIR / "gradcam_member_metrics.csv")
+    family = members.pivot_table(
+        index="filename", columns="architecture", values="p_pneumonia", aggfunc="mean"
+    ).add_prefix("p_")
+    cases = cases.join(family, on="filename")
+    ensemble = cases[["p_resnet18", "p_densenet121"]].mean(axis=1)
+    if not np.allclose(ensemble, cases["p_ensemble_image"], rtol=0, atol=1e-6):
+        raise ValueError("Showcase family probabilities do not match the ensemble.")
     return cases
