@@ -1,0 +1,8 @@
+{
+  "threshold": 0.5872680097818375,
+  "target": 0.97,
+  "n_groups": 3669,
+  "source": "artifacts/research/res04/reference/predictions/predictions_oof_final_ensemble_groups.csv",
+  "source_sha256": "6f759f9e6cc141959b13cfb1ef85aaa64c8ea0ccdee586739e425de47b214a08",
+  "rule": "highest observed pooled-OOF group score with sensitivity >= 0.97"
+}

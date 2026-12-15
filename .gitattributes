@@ -1,1 +1,8 @@
 *.sh text eol=lf
+
+# Provenance evidence is hashed byte-for-byte (APP-01). Keep the stored LF bytes
+# on every OS so SHA-256 checks do not depend on core.autocrlf.
+artifacts/**/*.csv -text
+artifacts/**/*.json -text
+notebooks/results_*/**/*.csv -text
+notebooks/results_*/**/*.json -text

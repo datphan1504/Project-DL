@@ -199,3 +199,14 @@ thủ nguyên tắc không tối ưu ngược trên benchmark:
   `ResNet18` và `DenseNet121` tại [`artifacts/final/explainability/`](artifacts/final/explainability/).
 - **XAI-05 (Unit Tests & Audit Reports):** bộ test CPU cho calibration, label
   shift, Grad-CAM và chuỗi báo cáo khoa học có thứ tự đọc tại [`reports/README.md`](reports/README.md).
+
+## APP-01 · Đóng băng kết quả cuối và provenance SHA-256
+
+Bản phát hành đóng băng nằm ở [`artifacts/final/v1/`](artifacts/final/v1/):
+ngưỡng khóa `0.5872680097818375` tìm lại từ pooled OOF, phát lại benchmark đúng
+**TN=185, FP=40, FN=1, TP=202**, 5 biểu đồ vẽ từ bảng gốc và
+`release_manifest.csv` ghi SHA-256 cho từng artifact. Kiểm tra bằng
+`python scripts/freeze_release.py --verify v1`; mọi thay đổi sau khi đóng băng
+cần phiên bản mới (`--create v2`). 10 checkpoint và OOF mức ảnh từng thành viên
+chưa có trong repository nên được ghi `missing` kèm hash kỳ vọng.
+[Hướng dẫn, kết quả và giới hạn](docs/app01_freeze_and_provenance.md).

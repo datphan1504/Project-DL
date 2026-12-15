@@ -1,0 +1,3 @@
+true_class,predicted_NORMAL,predicted_PNEUMONIA
+NORMAL,185,40
+PNEUMONIA,1,202
