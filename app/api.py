@@ -190,6 +190,99 @@ def heatmap_png(heatmap: np.ndarray) -> str:
     return base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
+def describe_engine(engine: InferenceEngine) -> ModelInfoResponse:
+    """Describe the frozen model, threshold and checkpoint verification.
+
+    Args:
+        engine: Active inference engine.
+
+    Returns:
+        Model information shared by ``/model-info`` and the web UI.
+    """
+    registry = engine.registry
+    live = engine.mode == LIVE
+    return ModelInfoResponse(
+        mode=engine.mode,
+        threshold=registry.threshold,
+        aggregation=registry.aggregation,
+        git_commit=git_state(ROOT)["commit"],
+        checkpoints_registered=len(registry.members),
+        checkpoints_verified=len(engine.members) if live else 0,
+        artifact_status="verified" if live else "showcase_only",
+        members=[
+            MemberInfo(
+                architecture=m.architecture,
+                fold=m.fold,
+                filename=m.filename,
+                sha256=m.sha256,
+            )
+            for m in registry.members
+        ],
+    )
+
+
+def predict_case(
+    engine: InferenceEngine,
+    images: list[Image.Image],
+    names: list[str],
+    group_id: str = "case",
+    gradcam: bool = False,
+    started: float | None = None,
+) -> PredictResponse:
+    """Score decoded images of one study as a single case.
+
+    Args:
+        engine: Active inference engine.
+        images: Decoded images, see :func:`decode_upload`.
+        names: File names, one per image.
+        group_id: Case identifier returned to the caller.
+        gradcam: Include fold-consensus Grad-CAM PNGs (live mode).
+        started: ``time.perf_counter()`` at request start; defaults to now.
+
+    Returns:
+        Case-level response shared by ``/predict`` and the web UI.
+
+    Raises:
+        HTTPException: 422 when the frozen showcase has no stored result.
+    """
+    started = time.perf_counter() if started is None else started
+    try:
+        result = engine.predict(images, filenames=names, explain=gradcam)
+    except ShowcaseError as error:
+        raise HTTPException(422, str(error)) from error
+
+    frame = result.images.assign(group_id=group_id).reset_index(drop=True)
+    case = decide_groups(frame, result.threshold).iloc[0]
+    predictions = []
+    for row_index, row in frame.iterrows():
+        maps = None
+        if result.heatmaps:
+            maps = {
+                arch: heatmap_png(consensus.median_maps[row_index])
+                for arch, consensus in result.heatmaps.items()
+            }
+        predictions.append(
+            ImagePrediction(
+                filename=row["filename"],
+                p_pneumonia=float(row["p_pneumonia"]),
+                p_resnet18=row.get("p_resnet18"),
+                p_densenet121=row.get("p_densenet121"),
+                gradcam_png_base64=maps,
+            )
+        )
+    prediction = int(case["prediction"])
+    return PredictResponse(
+        mode=result.mode,
+        threshold=result.threshold,
+        group_id=group_id,
+        p_group=float(case["p_pneumonia"]),
+        prediction=prediction,
+        label=LABELS[prediction],
+        latency_ms=(time.perf_counter() - started) * 1000,
+        images=predictions,
+    )
+
+
 def create_app(
     engine: InferenceEngine | None = None, max_body_bytes: int = MAX_BODY_BYTES
 ) -> FastAPI:
@@ -259,27 +352,7 @@ def create_app(
     @api.get("/model-info", response_model=ModelInfoResponse)
     def model_info() -> ModelInfoResponse:
         """Describe the frozen model, threshold and checkpoint verification."""
-        active = current()
-        registry = active.registry
-        live = active.mode == LIVE
-        return ModelInfoResponse(
-            mode=active.mode,
-            threshold=registry.threshold,
-            aggregation=registry.aggregation,
-            git_commit=git_state(ROOT)["commit"],
-            checkpoints_registered=len(registry.members),
-            checkpoints_verified=len(active.members) if live else 0,
-            artifact_status="verified" if live else "showcase_only",
-            members=[
-                MemberInfo(
-                    architecture=m.architecture,
-                    fold=m.fold,
-                    filename=m.filename,
-                    sha256=m.sha256,
-                )
-                for m in registry.members
-            ],
-        )
+        return describe_engine(current())
 
     @api.post("/predict", response_model=PredictResponse, responses=ERRORS)
     async def predict(
@@ -304,43 +377,9 @@ def create_app(
                 await upload.close()
             images.append(decode_upload(data, name))
             names.append(name)
-        try:
-            result = active.predict(images, filenames=names, explain=gradcam)
-        except ShowcaseError as error:
-            raise HTTPException(422, str(error)) from error
-
-        frame = result.images.assign(group_id=group_id)
-        case = decide_groups(frame, result.threshold).iloc[0]
-        latency_ms = (time.perf_counter() - started) * 1000
-        predictions = []
-        for row_index, row in frame.reset_index(drop=True).iterrows():
-            maps = None
-            if result.heatmaps:
-                maps = {
-                    arch: heatmap_png(consensus.median_maps[row_index])
-                    for arch, consensus in result.heatmaps.items()
-                }
-            predictions.append(
-                ImagePrediction(
-                    filename=row["filename"],
-                    p_pneumonia=float(row["p_pneumonia"]),
-                    p_resnet18=row.get("p_resnet18"),
-                    p_densenet121=row.get("p_densenet121"),
-                    gradcam_png_base64=maps,
-                )
-            )
-        prediction = int(case["prediction"])
-        metrics.record_case(len(images), prediction, latency_ms)
-        return PredictResponse(
-            mode=result.mode,
-            threshold=result.threshold,
-            group_id=group_id,
-            p_group=float(case["p_pneumonia"]),
-            prediction=prediction,
-            label=LABELS[prediction],
-            latency_ms=latency_ms,
-            images=predictions,
-        )
+        response = predict_case(active, images, names, group_id, gradcam, started)
+        metrics.record_case(len(images), response.prediction, response.latency_ms)
+        return response
 
     @api.get("/metrics", response_model=MetricsResponse)
     def runtime_metrics() -> MetricsResponse:
