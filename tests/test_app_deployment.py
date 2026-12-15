@@ -89,3 +89,29 @@ def test_space_bundle(tmp_path: Path) -> None:
     dockerfile = (tmp_path / "Dockerfile").read_text(encoding="utf-8")
     assert dockerfile.rstrip().endswith("ENV CXR_GIT_COMMIT=abc1234")
     assert "ENV CXR_SERVICE=web PORT=7860" in dockerfile
+
+
+def pins(path: Path) -> dict[str, str]:
+    """Map package name to its ``==`` version in a requirements file."""
+    found = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.split("#")[0].strip()
+        if "==" in line:
+            name, version = line.split("==")
+            found[name.strip().lower()] = version.strip()
+    return found
+
+
+def test_streamlit_cloud_requirements_match_project_pins() -> None:
+    """The Cloud runtime installs the same versions as local runs and CI."""
+    cloud_file = ROOT / "app/requirements.txt"
+    cloud = pins(cloud_file)
+    project = {
+        **pins(ROOT / "requirements-notebook.txt"),
+        **pins(ROOT / "requirements-app.txt"),
+    }
+    assert cloud and all(project[name] == cloud[name] for name in cloud)
+    assert {"streamlit", "fastapi", "numpy", "scipy"} <= set(cloud)
+    text = cloud_file.read_text(encoding="utf-8")
+    assert "torch-2.6.0%2Bcpu-cp312" in text
+    assert "torchvision-0.21.0%2Bcpu-cp312" in text

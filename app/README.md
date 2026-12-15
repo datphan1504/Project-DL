@@ -75,9 +75,14 @@ docker compose up --build
 CXR_INFERENCE_MODE=live_ensemble docker compose up
 ```
 
-**Demo online (Hugging Face Spaces).** Tạo Space loại Docker, rồi trong
-GitHub repo vào *Settings → Secrets and variables → Actions*: thêm secret
-`HF_TOKEN` (token Write) và variable `HF_SPACE` (`tên-tài-khoản/tên-space`).
-Mỗi lần merge vào `main`, workflow sẽ deploy; nếu thiếu hai giá trị này thì
-bước deploy được bỏ qua. Space chạy Web demo ở chế độ `frozen_showcase` tại
-`https://huggingface.co/spaces/<HF_SPACE>`.
+**Demo online (Streamlit Community Cloud, miễn phí).** Tại
+`share.streamlit.io` chọn *Create app*: repo `datphan1504/Project-DL`, nhánh
+`main`, file `app/streamlit_app.py`, Python 3.12. Cloud cài
+`app/requirements.txt` (PyTorch CPU, cùng phiên bản với `requirements.txt`) và
+tự cập nhật mỗi lần `main` thay đổi. Giới hạn người xem trong nhóm bằng
+*Share → Only specific people can view this app*. App chạy chế độ
+`frozen_showcase`.
+
+Hugging Face Spaces (Docker, cần gói trả phí) vẫn được hỗ trợ: thêm secret
+`HF_TOKEN` và variable `HF_SPACE`, workflow sẽ deploy khi merge `main`; thiếu
+hai giá trị này thì bước deploy được bỏ qua.

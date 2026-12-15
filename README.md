@@ -223,6 +223,6 @@ docker compose up --build        # API :8000 (/docs), Web :8501
 Image CPU (`python:3.12-slim`, PyTorch CPU, user không phải root, có
 `HEALTHCHECK`) không chứa checkpoint: mặc định phục vụ 4 ca mẫu đóng băng.
 Workflow [`mlops.yml`](.github/workflows/mlops.yml) chạy lint và test app,
-`docker build`, smoke test `/health` và `/predict`, rồi deploy Web demo lên
-Hugging Face Spaces khi merge vào `main` (cần secret `HF_TOKEN` và biến
-`HF_SPACE`). Demo online: `https://huggingface.co/spaces/<HF_SPACE>`.
+`docker build`, smoke test `/health` và `/predict`. Web demo online chạy
+miễn phí trên Streamlit Community Cloud từ nhánh `main` với
+`app/requirements.txt` (xem [`app/README.md`](app/README.md)).
