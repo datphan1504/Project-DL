@@ -26,8 +26,9 @@ jobs:
           cache-dependency-path: |
             requirements.txt
             requirements-notebook.txt
+            requirements-app.txt
       - name: Install dependencies
-        run: python -m pip install -r requirements.txt
+        run: python -m pip install -r requirements.txt -r requirements-app.txt
       - name: Check formatting
         run: python -m black --check src/ tests/
       - name: Check import order

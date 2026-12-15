@@ -1,0 +1,6 @@
+# Model-serving API (APP-02). Install on top of requirements.txt.
+fastapi==0.168.1
+uvicorn==0.57.0
+python-multipart==0.0.34
+# Required by fastapi.testclient in tests/test_app_api.py.
+httpx==0.29.0
