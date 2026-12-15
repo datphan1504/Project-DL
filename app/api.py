@@ -28,6 +28,7 @@ from starlette.formparsers import MultiPartParser
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.inference import LIVE, InferenceEngine, ShowcaseError, decide_groups
+from app.monitoring import Monitor
 from app.registry import ROOT
 from app.schemas import (
     ErrorResponse,
@@ -283,8 +284,44 @@ def predict_case(
     )
 
 
+def serve_case(
+    engine: InferenceEngine,
+    monitor: Monitor,
+    files: list[tuple[str, bytes]],
+    group_id: str = "case",
+    gradcam: bool = False,
+    started: float | None = None,
+) -> PredictResponse:
+    """Decode, score, drift-check and log one case.
+
+    Args:
+        engine: Active inference engine.
+        monitor: Drift reference and telemetry sink.
+        files: ``(filename, bytes)`` pairs of one study.
+        group_id: Case identifier returned to the caller.
+        gradcam: Include fold-consensus Grad-CAM PNGs (live mode).
+        started: ``time.perf_counter()`` at request start; defaults to now.
+
+    Returns:
+        Case-level response with ``drift_warning`` set.
+
+    Raises:
+        HTTPException: 400 for invalid images, 422 for showcase misses.
+    """
+    started = time.perf_counter() if started is None else started
+    images = [decode_upload(data, name) for name, data in files]
+    names = [name for name, _ in files]
+    response = predict_case(engine, images, names, group_id, gradcam, started)
+    checks = [monitor.inspect(data) for _, data in files]
+    monitor.annotate(response, checks)
+    monitor.record(response, checks)
+    return response
+
+
 def create_app(
-    engine: InferenceEngine | None = None, max_body_bytes: int = MAX_BODY_BYTES
+    engine: InferenceEngine | None = None,
+    max_body_bytes: int = MAX_BODY_BYTES,
+    monitor: Monitor | None = None,
 ) -> FastAPI:
     """Build the API around an inference engine.
 
@@ -293,6 +330,8 @@ def create_app(
             mode from ``$CXR_INFERENCE_MODE`` (default ``auto``).
         max_body_bytes: Request body cap, at most ``MAX_BODY_BYTES`` so that
             uploads never spool to disk.
+        monitor: Drift checks and telemetry; the default reference and log
+            when omitted.
 
     Returns:
         Configured FastAPI application.
@@ -300,6 +339,7 @@ def create_app(
     if not 0 < max_body_bytes <= MAX_BODY_BYTES:
         raise ValueError(f"max_body_bytes must lie in (0, {MAX_BODY_BYTES}].")
     metrics = RuntimeMetrics()
+    monitor = monitor or Monitor()
     state: dict[str, InferenceEngine] = {}
     if engine is not None:
         state["engine"] = engine
@@ -368,17 +408,15 @@ def create_app(
         if len(files) > MAX_FILES:
             raise HTTPException(400, f"At most {MAX_FILES} images per request.")
         started = time.perf_counter()
-        images, names = [], []
+        payloads = []
         for index, upload in enumerate(files):
-            name = upload.filename or f"image_{index}"
             try:
                 data = await upload.read(MAX_FILE_BYTES + 1)
             finally:
                 await upload.close()
-            images.append(decode_upload(data, name))
-            names.append(name)
-        response = predict_case(active, images, names, group_id, gradcam, started)
-        metrics.record_case(len(images), response.prediction, response.latency_ms)
+            payloads.append((upload.filename or f"image_{index}", data))
+        response = serve_case(active, monitor, payloads, group_id, gradcam, started)
+        metrics.record_case(len(payloads), response.prediction, response.latency_ms)
         return response
 
     @api.get("/metrics", response_model=MetricsResponse)

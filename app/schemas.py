@@ -41,6 +41,16 @@ class ModelInfoResponse(BaseModel):
     members: list[MemberInfo]
 
 
+class DriftFlag(BaseModel):
+    """One acquisition feature outside its training range."""
+
+    feature: str = Field(examples=["estimated_jpeg_quality"])
+    value: float
+    low: float = Field(description="Training p0.5.")
+    high: float = Field(description="Training p99.5.")
+    message: str
+
+
 class ImagePrediction(BaseModel):
     """Ensemble output for one uploaded image."""
 
@@ -52,6 +62,8 @@ class ImagePrediction(BaseModel):
         default=None,
         description="Fold-consensus Grad-CAM per architecture (live mode only).",
     )
+    drift_warning: bool = False
+    drift_flags: list[DriftFlag] = Field(default_factory=list)
 
 
 class PredictResponse(BaseModel):
@@ -65,6 +77,11 @@ class PredictResponse(BaseModel):
     label: str = Field(examples=["NORMAL", "PNEUMONIA"])
     latency_ms: float
     images: list[ImagePrediction]
+    drift_warning: bool = Field(
+        default=False,
+        description="Any image's size, compression, noise or contrast lies "
+        "outside the training range; the score may be unreliable.",
+    )
     disclaimer: str = DISCLAIMER
 
 

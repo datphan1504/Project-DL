@@ -47,6 +47,8 @@ notebooks/results_c3/*.pkl
 # Local tool runtime
 .github/modernize/
 outputs/logs/
+# Inference telemetry (APP-04): hashes and statistics only, never committed
+outputs/logs/*.jsonl
 
 # Generated RES-05 run outputs
 artifacts/notebook_complete/

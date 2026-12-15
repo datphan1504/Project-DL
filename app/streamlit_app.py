@@ -3,7 +3,8 @@
 Run with ``streamlit run app/streamlit_app.py``. When ``API_URL`` is set the
 demo calls the FastAPI backend (full-stack deployment); otherwise it calls
 ``app/inference.py`` in process (standalone deployment). Both paths return
-the same ``PredictResponse`` payload.
+the same ``PredictResponse`` payload, including ``drift_warning``. The
+Monitoring tab reads the telemetry JSONL written by ``app/monitoring.py``.
 """
 
 from __future__ import annotations
@@ -28,13 +29,9 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.api import (  # noqa: E402
-    MAX_FILES,
-    decode_upload,
-    describe_engine,
-    predict_case,
-)
+from app.api import MAX_FILES, describe_engine, serve_case  # noqa: E402
 from app.inference import LIVE, InferenceEngine  # noqa: E402
+from app.monitoring import Monitor, TelemetryLog  # noqa: E402
 from app.registry import ROOT  # noqa: E402
 from src.provenance import sha256_file  # noqa: E402
 
@@ -59,6 +56,15 @@ CATEGORY_TEXT = {
     "FP": "FP khó: NORMAL bị đoán PNEUMONIA",
     "FN": "FN duy nhất: PNEUMONIA bị bỏ sót",
     "TP": "TP: PNEUMONIA, model đoán đúng",
+}
+FEATURE_TEXT = {
+    "width": "Chiều rộng ảnh (px)",
+    "height": "Chiều cao ảnh (px)",
+    "aspect": "Tỉ lệ khung (rộng/cao)",
+    "estimated_jpeg_quality": "Chất lượng nén JPEG",
+    "file_size_per_pixel": "Dung lượng trên mỗi pixel (byte)",
+    "noise_estimate": "Mức nhiễu",
+    "intensity_std": "Độ tương phản (độ lệch chuẩn cường độ)",
 }
 # Single-hue sequential ramp (light to dark blue) for heatmap overlays.
 HEAT = LinearSegmentedColormap.from_list(
@@ -141,10 +147,12 @@ class LocalBackend:
 
     Args:
         engine: Ready inference engine.
+        monitor: Drift checks and telemetry; the default ones if omitted.
     """
 
-    def __init__(self, engine: InferenceEngine) -> None:
+    def __init__(self, engine: InferenceEngine, monitor: Monitor | None = None) -> None:
         self.engine = engine
+        self.monitor = monitor or Monitor()
         self.name = "app/inference.py (standalone)"
 
     def info(self) -> dict[str, Any]:
@@ -160,9 +168,7 @@ class LocalBackend:
         if len(files) > MAX_FILES:
             raise DemoError(f"Tối đa {MAX_FILES} ảnh mỗi lần.")
         try:
-            images = [decode_upload(data, name) for name, data in files]
-            names = [name for name, _ in files]
-            response = predict_case(self.engine, images, names, group_id, gradcam)
+            response = serve_case(self.engine, self.monitor, files, group_id, gradcam)
         except HTTPException as error:
             raise DemoError(str(error.detail)) from error
         return response.model_dump()
@@ -301,10 +307,29 @@ def image_table(result: dict[str, Any]) -> pd.DataFrame:
             "ResNet18": image["p_resnet18"],
             "DenseNet121": image["p_densenet121"],
             "Ensemble": image["p_pneumonia"],
+            "Drift": ", ".join(flag["feature"] for flag in image["drift_flags"]),
         }
         for image in result["images"]
     ]
     return pd.DataFrame(rows)
+
+
+def drift_text(result: dict[str, Any]) -> str:
+    """Vietnamese warning listing every out-of-range feature, per image."""
+    lines = [
+        "**Cảnh báo lệch phân phối (drift):** ảnh đầu vào khác dữ liệu huấn "
+        "luyện, kết quả có thể không đáng tin cậy."
+    ]
+    for image in result["images"]:
+        for flag in image["drift_flags"]:
+            side = "thấp hơn" if flag["value"] < flag["low"] else "cao hơn"
+            lines.append(
+                f"- `{image['filename']}`: "
+                f"{FEATURE_TEXT.get(flag['feature'], flag['feature'])} = "
+                f"{flag['value']:.4g}, {side} khoảng tập train "
+                f"[{flag['low']:.4g}, {flag['high']:.4g}]"
+            )
+    return "\n".join(lines)
 
 
 def verdict_markdown(result: dict[str, Any]) -> str:
@@ -338,6 +363,8 @@ def render_result(
         with summary:
             st.markdown(verdict_markdown(result), unsafe_allow_html=True)
             st.caption("Không thay thế chẩn đoán lâm sàng của bác sĩ.")
+            if result.get("drift_warning"):
+                st.warning(drift_text(result), icon="📉")
             left, mid, right = st.columns(3)
             left.metric("Xác suất ca (p_group)", f"{result['p_group']:.4f}")
             mid.metric("Ngưỡng khóa OOF", f"{threshold:.6f}")
@@ -383,6 +410,72 @@ def render_result(
     with st.expander("Giới hạn nghiên cứu"):
         for item in LIMITATIONS:
             st.markdown(f"- {item}")
+
+
+def render_monitoring(log: TelemetryLog, limit: int = 500) -> None:
+    """Summarise the telemetry JSONL: volume, drift rate, latency, recent rows.
+
+    Args:
+        log: Telemetry log to read.
+        limit: Most recent records shown.
+    """
+    st.caption(
+        f"Nhật ký: `{log.path}`. Mỗi dòng là một ảnh đã chấm điểm, chỉ gồm "
+        "SHA-256 và thống kê ảnh; không lưu ảnh, tên file hay mã ca."
+    )
+    frame = log.read(limit)
+    if frame.empty:
+        st.info("Chưa có lượt suy luận nào được ghi.")
+        return
+    images, cases, drift, latency = st.columns(4)
+    images.metric("Ảnh đã chấm", len(frame))
+    cases.metric("Số ca", frame["request_id"].nunique())
+    drift.metric("Ảnh bị cảnh báo drift", f"{frame['drift_warning'].mean():.0%}")
+    latency.metric("Độ trễ trung vị", f"{frame['latency_ms'].median():.0f} ms")
+
+    counts = frame["drift_features"].explode().dropna().value_counts()
+    if not counts.empty:
+        st.markdown("**Đặc trưng bị lệch so với tập train**")
+        st.dataframe(
+            pd.DataFrame(
+                {
+                    "Đặc trưng": [
+                        FEATURE_TEXT.get(name, name) for name in counts.index
+                    ],
+                    "Số ảnh": counts.to_numpy(),
+                }
+            ),
+            hide_index=True,
+        )
+    st.markdown(f"**{len(frame)} bản ghi gần nhất**")
+    recent = frame.iloc[::-1].assign(
+        sha256=frame["sha256"].str[:12],
+        drift_features=frame["drift_features"].map(", ".join),
+    )
+    st.dataframe(
+        recent[
+            [
+                "timestamp",
+                "sha256",
+                "format",
+                "width",
+                "height",
+                "jpeg_quality",
+                "p_pneumonia",
+                "prediction",
+                "latency_ms",
+                "drift_warning",
+                "drift_features",
+            ]
+        ],
+        hide_index=True,
+        width="stretch",
+        column_config={
+            "p_pneumonia": st.column_config.NumberColumn(format="%.4f"),
+            "jpeg_quality": st.column_config.NumberColumn(format="%.1f"),
+            "latency_ms": st.column_config.NumberColumn(format="%.0f"),
+        },
+    )
 
 
 @st.cache_resource(show_spinner="Đang nạp mô hình…")
@@ -449,19 +542,25 @@ def main() -> None:
 
     st.title("Phát hiện viêm phổi trên X-quang ngực")
     st.warning(DISCLAIMER, icon="⚠️")
-    if run:
-        try:
-            with st.spinner("Đang suy luận…"):
-                result = backend.predict(files, group_id or "case", gradcam)
-        except DemoError as error:
-            st.error(str(error))
+    predict_tab, monitoring_tab = st.tabs(["Dự đoán", "Monitoring"])
+    with predict_tab:
+        if run:
+            try:
+                with st.spinner("Đang suy luận…"):
+                    result = backend.predict(files, group_id or "case", gradcam)
+            except DemoError as error:
+                st.error(str(error))
+            else:
+                st.session_state["result"] = (result, files, truth)
+        stored = st.session_state.get("result")
+        if stored and stored[1] == files:
+            render_result(*stored)
         else:
-            st.session_state["result"] = (result, files, truth)
-    stored = st.session_state.get("result")
-    if stored and stored[1] == files:
-        render_result(*stored)
-    else:
-        st.info("Chọn ca mẫu hoặc tải ảnh ở thanh bên trái, rồi bấm **Chạy suy luận**.")
+            st.info(
+                "Chọn ca mẫu hoặc tải ảnh ở thanh bên trái, rồi bấm **Chạy suy luận**."
+            )
+    with monitoring_tab:
+        render_monitoring(TelemetryLog())
 
 
 if __name__ == "__main__":
