@@ -1,0 +1,15 @@
+# Streamlit Community Cloud runtime for app/streamlit_app.py (Python 3.12, Linux).
+# Cloud reads the requirements file next to the entrypoint before the root one.
+# CPU-only PyTorch wheels, pinned like requirements.txt; no dev or notebook tools.
+torch @ https://download.pytorch.org/whl/cpu/torch-2.6.0%2Bcpu-cp312-cp312-linux_x86_64.whl
+torchvision @ https://download.pytorch.org/whl/cpu/torchvision-0.21.0%2Bcpu-cp312-cp312-linux_x86_64.whl
+numpy==2.4.3
+pandas==3.0.1
+Pillow==12.1.1
+PyYAML==6.0.3
+scikit-learn==1.8.0
+scipy==1.18.1
+matplotlib==3.11.2
+fastapi==0.168.1
+python-multipart==0.0.34
+streamlit==1.68.0
