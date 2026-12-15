@@ -112,7 +112,13 @@ def test_local_backend_scores_many_images_as_one_case(
     probs = [image["p_pneumonia"] for image in result["images"]]
     assert result["p_group"] == pytest.approx(np.mean(probs))
     table = image_table(result)
-    assert list(table.columns) == ["Ảnh", "ResNet18", "DenseNet121", "Ensemble"]
+    assert list(table.columns) == [
+        "Ảnh",
+        "ResNet18",
+        "DenseNet121",
+        "Ensemble",
+        "Drift",
+    ]
     encoded = result["images"][0]["gradcam_png_base64"]["resnet18"]
     blended = overlay(files[0][1], encoded, 0.4)
     assert blended.size == (224, 224) and blended.mode == "RGB"

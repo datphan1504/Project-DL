@@ -18,6 +18,7 @@ feature and would otherwise be counted twice.
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 from pathlib import Path
 from typing import Any, Dict, Mapping, Sequence, Union
@@ -373,6 +374,35 @@ def extract(path: Union[str, Path]) -> Dict[str, Any]:
         **_geometry(gray),
         **_photometry(gray),
         **_quality(gray, location.stat().st_size),
+    }
+
+
+def extract_bytes(data: bytes) -> Dict[str, Any]:
+    """Compute every nuisance descriptor for one in-memory image.
+
+    Same features as :func:`extract`, for uploads that are never written to
+    disk, plus the IJG quality estimated from the JPEG luminance table
+    (``NaN`` for formats without one).
+
+    Args:
+        data: Raw bytes of an encoded image.
+
+    Returns:
+        Mapping of feature name to value, plus ``format`` and
+        ``estimated_jpeg_quality``.
+    """
+    with Image.open(io.BytesIO(data)) as handle:
+        image_format = handle.format
+        luminance = (getattr(handle, "quantization", None) or {}).get(0)
+        gray = np.asarray(handle.convert("L"), dtype=np.uint8)
+    return {
+        "format": image_format,
+        "estimated_jpeg_quality": (
+            estimated_jpeg_quality(luminance) if luminance is not None else np.nan
+        ),
+        **_geometry(gray),
+        **_photometry(gray),
+        **_quality(gray, len(data)),
     }
 
 
