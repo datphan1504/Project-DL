@@ -48,6 +48,8 @@ ALLOWED_FORMATS = {"JPEG", "PNG"}
 # Whole multipart body: every file at its limit plus form overhead.
 MAX_BODY_BYTES = MAX_FILES * MAX_FILE_BYTES + 64 * 1024
 MODE_ENV = "CXR_INFERENCE_MODE"
+# Set by the Docker build, where no .git directory is available.
+COMMIT_ENV = "CXR_GIT_COMMIT"
 LABELS = {0: "NORMAL", 1: "PNEUMONIA"}
 
 # Keep every accepted upload in RAM: a spool never rolls over to disk while
@@ -206,7 +208,7 @@ def describe_engine(engine: InferenceEngine) -> ModelInfoResponse:
         mode=engine.mode,
         threshold=registry.threshold,
         aggregation=registry.aggregation,
-        git_commit=git_state(ROOT)["commit"],
+        git_commit=git_state(ROOT)["commit"] or os.environ.get(COMMIT_ENV) or None,
         checkpoints_registered=len(registry.members),
         checkpoints_verified=len(engine.members) if live else 0,
         artifact_status="verified" if live else "showcase_only",

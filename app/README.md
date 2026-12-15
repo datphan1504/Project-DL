@@ -58,3 +58,26 @@ Tài liệu API tự động: `http://localhost:8000/docs`.
 - Ra ngoài khoảng → `drift_warning: true` trong `/predict` (kèm `drift_flags` từng ảnh) và khung cảnh báo trên giao diện.
 - Mỗi ảnh đã chấm ghi một dòng vào `outputs/logs/inference_telemetry.jsonl` (đổi bằng `CXR_TELEMETRY_LOG`): thời điểm, SHA-256, kích thước, chất lượng JPEG, xác suất, độ trễ, cờ drift. **Không** lưu ảnh, tên file hay mã ca. File này không được commit.
 - Tab **Monitoring** trên Web demo đọc file nhật ký này.
+
+## Docker và triển khai (APP-05)
+
+| File | Vai trò |
+|---|---|
+| `Dockerfile` | Image CPU gọn, user `app` (uid 1000), `HEALTHCHECK` bằng `python -m app.healthcheck` |
+| `docker/entrypoint.sh` | `CXR_SERVICE=api` chạy FastAPI, `CXR_SERVICE=web` chạy Streamlit; cổng lấy từ `PORT` |
+| `docker-compose.yml` | Service `api` (:8000) và `web` (:8501, gọi API qua `API_URL`), dùng chung volume nhật ký |
+| `.github/workflows/mlops.yml` | Lint + test app, build image, smoke test `/health`, deploy HF Spaces khi merge `main` |
+| `scripts/deploy_hf_space.py` | Đóng gói và upload Space (`deploy/huggingface/README.md` là thẻ Space) |
+
+```bash
+docker compose up --build
+# Chạy ensemble thật: chép 10 file .pth vào ./models rồi
+CXR_INFERENCE_MODE=live_ensemble docker compose up
+```
+
+**Demo online (Hugging Face Spaces).** Tạo Space loại Docker, rồi trong
+GitHub repo vào *Settings → Secrets and variables → Actions*: thêm secret
+`HF_TOKEN` (token Write) và variable `HF_SPACE` (`tên-tài-khoản/tên-space`).
+Mỗi lần merge vào `main`, workflow sẽ deploy; nếu thiếu hai giá trị này thì
+bước deploy được bỏ qua. Space chạy Web demo ở chế độ `frozen_showcase` tại
+`https://huggingface.co/spaces/<HF_SPACE>`.

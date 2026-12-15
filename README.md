@@ -210,3 +210,19 @@ ngưỡng khóa `0.5872680097818375` tìm lại từ pooled OOF, phát lại ben
 cần phiên bản mới (`--create v2`). 10 checkpoint và OOF mức ảnh từng thành viên
 chưa có trong repository nên được ghi `missing` kèm hash kỳ vọng.
 [Hướng dẫn, kết quả và giới hạn](docs/app01_freeze_and_provenance.md).
+
+## APP-02..05 · API, Web demo, giám sát drift, Docker và CI/CD
+
+Tầng ứng dụng nằm trong [`app/`](app/README.md): REST API FastAPI, Web demo
+Streamlit, cảnh báo drift và nhật ký JSONL không chứa ảnh.
+
+```bash
+docker compose up --build        # API :8000 (/docs), Web :8501
+```
+
+Image CPU (`python:3.12-slim`, PyTorch CPU, user không phải root, có
+`HEALTHCHECK`) không chứa checkpoint: mặc định phục vụ 4 ca mẫu đóng băng.
+Workflow [`mlops.yml`](.github/workflows/mlops.yml) chạy lint và test app,
+`docker build`, smoke test `/health` và `/predict`, rồi deploy Web demo lên
+Hugging Face Spaces khi merge vào `main` (cần secret `HF_TOKEN` và biến
+`HF_SPACE`). Demo online: `https://huggingface.co/spaces/<HF_SPACE>`.
