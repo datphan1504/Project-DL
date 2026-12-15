@@ -52,3 +52,6 @@ outputs/logs/*.jsonl
 
 # Generated RES-05 run outputs
 artifacts/notebook_complete/
+
+# Local checkpoint mount for docker compose (APP-05)
+/models/

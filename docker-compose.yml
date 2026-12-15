@@ -1,0 +1,36 @@
+# Full stack: FastAPI on :8000, Streamlit on :8501 calling the API.
+#   docker compose up --build
+# Live ensemble: put the 10 frozen .pth files in ./models (or set
+# CXR_MODEL_HOST_DIR) and run with CXR_INFERENCE_MODE=live_ensemble.
+services:
+  api:
+    build:
+      context: .
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-}
+    image: cxr-pneumonia-demo:latest
+    environment:
+      CXR_SERVICE: api
+      CXR_INFERENCE_MODE: ${CXR_INFERENCE_MODE:-auto}
+    ports:
+      - "8000:8000"
+    volumes:
+      - telemetry:/app/outputs/logs
+      - ${CXR_MODEL_HOST_DIR:-./models}:/models:ro
+
+  web:
+    image: cxr-pneumonia-demo:latest
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      CXR_SERVICE: web
+      API_URL: http://api:8000
+    ports:
+      - "8501:8501"
+    volumes:
+      # Same log the API writes, read by the Monitoring tab.
+      - telemetry:/app/outputs/logs:ro
+
+volumes:
+  telemetry:

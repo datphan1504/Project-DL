@@ -1,0 +1,17 @@
+# Allow-list: the image needs only the runtime code, frozen artifacts and pins.
+*
+!Dockerfile
+!requirements-notebook.txt
+!requirements-app.txt
+!src/
+!app/
+!artifacts/final/
+!docker/entrypoint.sh
+
+# Never ship caches, checkpoints or telemetry, even inside allowed folders.
+**/__pycache__
+**/*.py[cod]
+**/*.pth
+**/*.pt
+**/*.ckpt
+**/*.jsonl
