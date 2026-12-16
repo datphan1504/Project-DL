@@ -3,6 +3,9 @@
 Thành viên 5 · Milestone 4 · Issue [#21](https://github.com/datphan1504/Project-DL/issues/21).
 Phụ thuộc RES-04, RES-05, XAI-05. Nhánh: `feat/app-01-freeze-and-provenance`.
 
+> Tài liệu này mô tả release **v1**. Mô hình đang phục vụ là release v2, xem
+> [`release_v2.md`](release_v2.md).
+
 APP-01 **không huấn luyện và không chọn lại** bất cứ thứ gì. Nó khóa mô hình,
 ngưỡng, split và bằng chứng đã có, tái tính kết quả tại ngưỡng đã khóa, vẽ
 biểu đồ từ bảng gốc và ghi SHA-256 cho từng artifact mà báo cáo được phép trích.
