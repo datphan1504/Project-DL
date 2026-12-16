@@ -236,3 +236,22 @@ def test_release_labels_are_versioned():
 def test_committed_release_v1_still_verifies():
     results = verify_release(ROOT, "v1")
     assert not [row for row in results if row["result"] in FAILURES]
+
+
+@pytest.mark.skipif(
+    not (ROOT / "artifacts/final/v2/release_manifest.csv").is_file(),
+    reason="release v2 not frozen yet",
+)
+def test_committed_release_v2_still_verifies():
+    rows = {
+        row["path"]: row
+        for row in read_manifest(ROOT / "artifacts/final/v2/release_manifest.csv")
+    }
+    failures = [
+        row
+        for row in verify_release(ROOT, "v2")
+        if row["result"] in FAILURES
+        # Checkpoints live outside Git (models/); only their absence is allowed.
+        and not (row["result"] == "deleted" and rows[row["path"]]["tier"] == "external")
+    ]
+    assert not failures
