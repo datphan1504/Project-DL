@@ -24,21 +24,23 @@ low, and neither accuracy nor the area under the ROC curve (AUC) states how many
 false positives (FP) a model produces at a high-sensitivity operating point. We
 ask whether false alarms can be reduced while sensitivity stays at or above 97\%,
 and how to choose between models whose AUCs are almost identical. All evaluation
-is performed at the level of filename-derived patient groups, with 5-fold
+is performed at the level of filename-derived patient groups with 5-fold
 group-stratified cross-validation, and the decision threshold is locked once on
 the pooled out-of-fold (OOF) predictions before the test split is scored. The
 initial ResNet18 baseline missed one of 203 pneumonia groups (sensitivity
-99.51\%) but raised 74 false alarms among 225 normal groups. The final model, an
-equal-weight probability average of ResNet18 and DenseNet121, keeps sensitivity
-at 99.51\% and raises specificity to 82.22\% (40 false alarms). Of the 34 false
-alarms removed, 22 come from changing the resize policy from letterbox to stretch
-and 12 from ensembling (McNemar $p=0.0005$ against the controlled baseline). The
-ensemble is not significantly better than DenseNet121 alone ($p=0.29$), and the
-pre-registered target of 85\% specificity was not reached. Three single models
-whose AUCs differ by only 0.0022 produce between 44 and 77 false alarms, which
-shows that AUC alone cannot select a screening model. Finally, an audit of the
-data revealed a shortcut: the JPEG quantisation table alone identifies the class
-of 96.6\% of development images, a signal that disappears on the test split.
+99.51\%) but raised 74 false alarms among 225 normal groups; changing the resize
+policy from letterbox to stretch was the single most effective change (74 to 52
+false alarms). The final model, an equal-weight probability average of ResNet18
+and DenseNet121 that was best on pooled OOF data, keeps sensitivity at 99.51\%
+and reaches a specificity of 82.67\% (39 false alarms). It removes 6 false
+alarms relative to its ResNet18 member (McNemar $p=0.031$) but is not better
+than its DenseNet121 member, which raises 37 ($p=0.63$), and the pre-registered
+target of 85\% specificity was not reached. Single models whose test AUCs lie within 0.0036 of each other produce between
+37 and 77 false alarms, which shows that AUC alone cannot select a screening
+model. Finally, an audit of the
+data revealed a shortcut: the JPEG quantisation table alone identifies the
+class of 96.6\% of development images, a signal that disappears on the test
+split.
 \end{abstract}
 
 % ---------------------------------------------------------------------------
@@ -94,8 +96,9 @@ specificity is the desired level.
         split reveal the label of 96.6\% of development images without looking
         at the lungs.
   \item A final ResNet18 + DenseNet121 ensemble with 99.51\% sensitivity and
-        82.22\% specificity at the group level, released with frozen
-        predictions, SHA-256 provenance and a reproducible serving application.
+        82.67\% specificity at the group level, released with frozen
+        predictions, SHA-256 provenance for every input including the ten
+        checkpoints, and a reproducible serving application.
 \end{itemize}
 
 % ---------------------------------------------------------------------------
@@ -129,7 +132,7 @@ Kermany et al.~\cite{kermany2018} & InceptionV3 & 92.8\% & original & not stated
 Slimi et al.~\cite{slimi2025} & CNN + SMOTE~\cite{chawla2002} & 99.35\% & 80/20 re-split & no \\
 Survey by Siddiqi et al.~\cite{siddiqi2024} & ResNet/DenseNet & 95--99\% & original or re-split & usually no \\
 \midrule
-This report & ResNet18 + DenseNet121 & 90.4\% & 5-fold by group & yes \\
+This report & ResNet18 + DenseNet121 & 90.7\% & 5-fold by group & yes \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -212,8 +215,11 @@ The development set is divided into five folds with scikit-learn's
 \texttt{StratifiedGroupKFold}~\cite{pedregosa2011} (seed 42), so that all images
 of a group stay in one fold; groups linked by byte-identical images are kept
 together. The original test split is left untouched. Every run checks that no
-group and no SHA-256 hash is shared between splits; the test split shares 0
-image IDs, 0 groups and 0 hashes with the development set.
+group and no SHA-256 hash is shared between folds or with the test split, and
+that every validation fold contains both classes. The development experiments of
+Section~\ref{sec:development} used the project's shared fold file; the final
+retraining (Section~\ref{sec:final-training}) stored its own validated fold
+assignment, so per-fold numbers are not comparable between the two.
 
 \subsection{Evaluation unit and metrics}
 For each group $G_g$, the group probability is the mean of the image
@@ -249,7 +255,7 @@ The decision threshold is chosen once on the pooled OOF predictions of all five
 folds by an exact search over every observed score: the highest threshold whose
 OOF sensitivity is at least 0.97. The test split is scored only after the model
 and threshold are locked. For the final model the threshold is
-$t = 0.5872680097818375$ (3{,}669 OOF groups).
+$t = 0.5022352002561092$ (3{,}669 OOF groups).
 
 \subsection{Paired comparisons}
 All models are scored on the same 428 test groups, so comparisons use exact
@@ -269,56 +275,59 @@ read as optimistic.
 
 \subsection{Baselines}
 Two ResNet18 baselines with ImageNet weights~\cite{deng2009} are used, and
-distinguishing them is needed to attribute every later improvement correctly:
+distinguishing them is needed to attribute later improvements correctly:
 \begin{itemize}
   \item \textbf{B0 (initial baseline):} letterbox resize preserving the aspect
         ratio, with light augmentation (rotation $10^\circ$, colour jitter
         0.15).
   \item \textbf{B1 (controlled baseline):} stretch resize to a square, with
         strong augmentation (rotation $30^\circ$, scale 0.2, translation 0.1,
-        jitter 0.2), i.e.\ the same preprocessing as the final model. Gains
-        attributed to ensembling are always measured against B1.
+        jitter 0.2), i.e.\ the same preprocessing and recipe as the ResNet18
+        member of the final model.
 \end{itemize}
 DenseNet121~\cite{huang2017}, motivated by CheXNet~\cite{rajpurkar2017}, and a
-Vision Transformer, DeiT-Small, serve as comparison models. All configurations
-share the same folds, group key, seed, evaluation unit, threshold procedure and
-test split; each direction changes one component at a time.
+Vision Transformer, DeiT-Small, serve as comparison models. Within each
+comparison all configurations share the same folds, group key, seed, evaluation
+unit, threshold procedure and test split, and each direction changes one
+component at a time.
 
 \subsection{Training}
-Table~\ref{tab:training} lists the training configuration. The two members of
-the final ensemble differ only in architecture. DeiT-Small uses its own optimiser
-and weight decay, following common practice for Vision Transformers, which is
-the only point where training conditions are not identical across compared
-models. Images are resized to $224\times224$; augmentation runs on the GPU.
-Experiments ran on Kaggle notebooks with a Tesla T4 GPU and mixed precision.
+Table~\ref{tab:training} lists the training configuration. ResNet18 and
+DenseNet121 share preprocessing, augmentation, loss and optimiser; they differ in
+training length and checkpoint rule. DeiT-Small uses its own optimiser and
+weight decay, following common practice for Vision Transformers. Images are
+resized to $224\times224$; augmentation runs on the GPU, and mixed precision is
+enabled. Development experiments ran on Kaggle notebooks with a Tesla T4 GPU.
 
 \begin{table}[ht]
 \centering
 \caption{Training configuration.}
 \label{tab:training}
-\begin{tabular}{lll}
+\small
+\begin{tabular}{llll}
 \toprule
-Item & ResNet18 / DenseNet121 & DeiT-Small \\
+Item & ResNet18 & DenseNet121 & DeiT-Small \\
 \midrule
-Pre-training & ImageNet & ImageNet-1k (timm) \\
-Input size & $224\times224$ & $224\times224$ \\
-Resize & stretch & stretch \\
-Augmentation & rot.\ $30^\circ$, scale 0.2, transl.\ 0.1 & same as CNN \\
-Loss & weighted cross-entropy & weighted cross-entropy \\
-Optimiser & Adam~\cite{kingma2015}, lr $10^{-4}$ & AdamW, lr $5\times10^{-5}$ \\
-Weight decay & $10^{-5}$ & 0.05 \\
-Batch size & 32 & 16 \\
-Max.\ epochs & 15 & 12 \\
-Early stopping & patience 5 & patience 4 \\
+Pre-training & ImageNet & ImageNet & ImageNet-1k (timm) \\
+Resize & stretch & stretch & stretch \\
+Augmentation & rot.\ $30^\circ$, scale 0.2, transl.\ 0.1 & same & same \\
+Loss & weighted cross-entropy & same & same \\
+Optimiser & Adam~\cite{kingma2015}, lr $10^{-4}$ & Adam, lr $10^{-4}$ & AdamW, lr $5\times10^{-5}$ \\
+Weight decay & $10^{-5}$ & $10^{-5}$ & 0.05 \\
+Batch size & 32 & 32 & 16 \\
+Max.\ epochs / patience & 15 / 5 & 12 / 3 & 12 / 4 \\
+Checkpoint rule & image val.\ AUC & group Spec@97, then NLL & Spec@97, HSAS@97, NLL \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Checkpoint selection}
-After each epoch the model is evaluated on the validation fold and the
-checkpoint is chosen lexicographically by Spec@97, then HSAS@97, then log-loss,
-and finally the earlier epoch. This favours models that suit the screening
-requirement before considering calibration quality.
+After each epoch the model is evaluated on the validation fold. ResNet18 keeps
+the epoch with the highest image-level validation AUC. DenseNet121 keeps the
+epoch with the highest group-level Spec@97; differences within a tie margin of
+0.005 are broken by the lower log-loss. The development runs, including
+DeiT-Small, chose checkpoints lexicographically by Spec@97, then HSAS@97, then
+log-loss.
 
 \subsection{Ensemble}
 The final model averages the probabilities of the two members,
@@ -329,11 +338,25 @@ The final model averages the probabilities of the two members,
 where each member probability is itself the mean over its five fold
 checkpoints. We do not propose a mechanism for this choice: with a single seed
 per configuration we cannot measure the variance that ensembling might reduce.
-The probability average was retained because it satisfies the sensitivity
-constraint, gives the fewest false alarms among the compared models and does
-not reduce sensitivity relative to any single member, three criteria fixed in
-advance. Two other combination strategies were also evaluated
+The probability average was chosen during development because it satisfied the
+sensitivity constraint, gave the fewest false alarms among the compared models
+and did not reduce sensitivity relative to any single member, three criteria
+fixed in advance. Two other combination strategies were also evaluated
 (Section~\ref{sec:negative}).
+
+\subsection{Final training run}
+\label{sec:final-training}
+The ten checkpoints of the development ensemble were no longer available when
+the model was to be deployed. Both members were therefore retrained once with
+the recipes of Table~\ref{tab:training} (seed 42, five folds, one consumer GPU),
+and the retrained ensemble is the final model reported in
+Section~\ref{sec:results}. Its threshold was re-derived on its own pooled OOF
+predictions with the rule above. On pooled OOF data, which is all that was used
+for this decision, the ensemble again outperformed both members: specificity
+0.9910 versus 0.9852 (ResNet18) and 0.9869 (DenseNet121), and HSAS@97 0.9593
+versus 0.9537 and 0.9367. The retrained ensemble is close to the development
+one on the test split (39 versus 40 false alarms, both with one miss), which is
+some evidence that the result does not hinge on a single training run.
 
 \subsection{Explainability}
 Grad-CAM is computed on the PNEUMONIA logit at the last convolutional stage of
@@ -346,48 +369,48 @@ training or model selection.
 
 \subsection{Release and serving}
 The locked ensemble is frozen as a versioned release with the threshold, group
-predictions and SHA-256 hashes of every input. A FastAPI service and a Streamlit
-web demo serve it in two modes: a live ensemble that verifies the hashes of the
-ten checkpoints before loading them and returns a prediction with Grad-CAM, and
-a frozen showcase mode that replays the archived predictions for the four
-representative cases when the checkpoints are not available. The service flags
-inputs whose acquisition statistics (size, aspect ratio, estimated JPEG quality,
-noise, intensity spread) fall outside the $[0.5, 99.5]$ percentile range of the
-5{,}216 training images, and logs per-request telemetry without storing images.
-The application is packaged as a Docker image and tested in continuous
-integration.
+predictions and SHA-256 hashes of every input, including the ten checkpoints. A
+FastAPI service and a Streamlit web demo serve it in two modes: a live ensemble
+that verifies the hash of every checkpoint before loading it and returns a
+prediction with Grad-CAM, and a frozen showcase mode that replays the archived
+predictions for the four representative cases when the checkpoints are not
+available. The service flags inputs whose acquisition statistics (size, aspect
+ratio, estimated JPEG quality, noise, intensity spread) fall outside the
+$[0.5, 99.5]$ percentile range of the 5{,}216 training images, and logs
+per-request telemetry without storing images. The application is packaged as a
+Docker image and tested in continuous integration.
 
 % ---------------------------------------------------------------------------
 \section{Results}
+\label{sec:results}
 % ---------------------------------------------------------------------------
 
-\subsection{Main results}
-Table~\ref{tab:main} reports group-level test results, each model at its own
-threshold locked on pooled OOF predictions.
+\subsection{Final model}
+Table~\ref{tab:main} reports group-level test results of the final run, each
+model at its own threshold locked on pooled OOF predictions.
 
 \begin{table}[ht]
 \centering
-\caption{Test results at the group level (225 NORMAL, 203 PNEUMONIA groups).
-Thresholds are locked on pooled OOF predictions.}
+\caption{Test results of the final run at the group level (225 NORMAL, 203
+PNEUMONIA groups). Thresholds are locked on pooled OOF predictions.}
 \label{tab:main}
 \begin{tabular}{lcccccccc}
 \toprule
 Model & AUC & HSAS@97 & Sens. & Spec. & TN & FP & FN & TP \\
 \midrule
-ResNet18 (B1)      & 0.9779 & 0.8298 & 0.9951 & 0.7689 & 173 & 52 & 1 & 202 \\
-DenseNet121        & 0.9801 & 0.8386 & 0.9951 & 0.8044 & 181 & 44 & 1 & 202 \\
-DeiT-Small         & 0.9789 & 0.8009 & 0.9951 & 0.6578 & 148 & 77 & 1 & 202 \\
+ResNet18 (B1)      & 0.9765 & 0.8210 & 0.9951 & 0.8000 & 180 & 45 & 1 & 202 \\
+DenseNet121        & 0.9786 & 0.8429 & 0.9951 & 0.8356 & 188 & 37 & 1 & 202 \\
 \midrule
-ResNet18 + DenseNet121 & 0.9792 & 0.8369 & 0.9951 & \textbf{0.8222} & 185 & \textbf{40} & 1 & 202 \\
+ResNet18 + DenseNet121 & 0.9784 & 0.8391 & 0.9951 & 0.8267 & 186 & 39 & 1 & 202 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The confusion matrix of the final model at $t=0.587$ is shown in
-Table~\ref{tab:cm}. Its group-level accuracy is $387/428 = 90.4\%$, with
-PPV 0.835 and NPV 0.995. Group bootstrap 95\% intervals (10{,}000 resamples
+The confusion matrix of the final model at $t=0.502$ is shown in
+Table~\ref{tab:cm}. Its group-level accuracy is $388/428 = 90.7\%$, with
+PPV 0.838 and NPV 0.995. Group bootstrap 95\% intervals (10{,}000 resamples
 within class, fixed threshold) are $[0.985, 1.000]$ for sensitivity,
-$[0.773, 0.871]$ for specificity and $[0.965, 0.991]$ for AUC; they do not
+$[0.778, 0.876]$ for specificity and $[0.964, 0.990]$ for AUC; they do not
 include training or threshold-selection variability. On the pooled OOF set at
 the same threshold the ensemble reaches sensitivity 0.9702 and specificity
 0.9910 (11 FP among 1{,}219 NORMAL groups).
@@ -395,24 +418,24 @@ the same threshold the ensemble reaches sensitivity 0.9702 and specificity
 \begin{table}[ht]
 \centering
 \caption{Confusion matrix of the final ensemble on the test split (groups),
-threshold $t = 0.5872680097818375$.}
+threshold $t = 0.5022352002561092$.}
 \label{tab:cm}
 \begin{tabular}{lcc}
 \toprule
 True class & Predicted NORMAL & Predicted PNEUMONIA \\
 \midrule
-NORMAL    & 185 & 40 \\
+NORMAL    & 186 & 39 \\
 PNEUMONIA & 1   & 202 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The four models have AUCs between 0.9779 and 0.9801, a spread of 0.0022, yet
-their false alarms range from 40 to 77. DeiT-Small has a higher AUC than
-ResNet18 but 25 more false alarms. The HSAS@97 of the ensemble (0.8369) is
-slightly lower than that of DenseNet121 (0.8386); this does not affect selection
-because Spec@97 decides first and the difference between the two on that metric
-(0.0178) is far beyond the 0.005 tie margin.
+The two members have test AUCs of 0.9765 and 0.9786, a difference of 0.0021,
+yet DenseNet121 raises 8 fewer false alarms. Unlike on pooled OOF data, on the
+test split DenseNet121 alone has two fewer false alarms than the ensemble and a
+slightly higher HSAS@97 (0.8429 versus 0.8391). The ensemble is kept because it
+was selected on OOF data before the test split was scored; re-selecting on the
+test split would turn it into a tuning set.
 
 \subsection{Paired comparisons}
 Table~\ref{tab:paired} decomposes each comparison into NORMAL groups that the
@@ -427,18 +450,16 @@ groups (exact McNemar test, bootstrap 95\% CI of the specificity gain).}
 \toprule
 Compared with & Fixed & Broken & Net & McNemar $p$ & 95\% CI \\
 \midrule
-ResNet18 (B1) & 12 & 0 & $+12$ & 0.0005 & $[+0.027, +0.084]$ \\
-DenseNet121   & 6  & 2 & $+4$  & 0.289  & $[-0.004, +0.044]$ \\
-DeiT-Small    & 37 & 0 & $+37$ & $<0.0001$ & $[+0.120, +0.213]$ \\
+ResNet18 (B1) & 6 & 0 & $+6$ & 0.031 & $[+0.009, +0.049]$ \\
+DenseNet121   & 1 & 3 & $-2$ & 0.625 & $[-0.027, +0.009]$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Against ResNet18 B1 and DeiT-Small the ensemble fixes 12 and 37 groups without
-breaking any. Against DenseNet121 it fixes 6 and breaks 2. The net gain of four
-groups over DenseNet121 is not conclusive ($p=0.29$, CI includes 0); the
-ensemble is kept because of the three pre-registered criteria, not because it is
-proven better than DenseNet121.
+Against ResNet18 the ensemble fixes six groups without breaking any. Against
+DenseNet121 it fixes one and breaks three; the difference of two groups is not
+significant ($p=0.63$, CI includes 0). Ensembling thus helps relative to the
+weaker member but is not shown to beat the stronger one.
 
 \subsection{Subgroup results}
 The group key encodes the pneumonia sub-type and the NORMAL filename family, so
@@ -446,7 +467,7 @@ results can be split without extra annotation (Table~\ref{tab:subgroup}).
 
 \begin{table}[ht]
 \centering
-\caption{Final ensemble by subgroup on the test split ($t=0.587$).}
+\caption{Final ensemble by subgroup on the test split ($t=0.502$).}
 \label{tab:subgroup}
 \begin{tabular}{llrrl}
 \toprule
@@ -454,23 +475,31 @@ Class & Subgroup & Groups & Errors & Metric \\
 \midrule
 PNEUMONIA & bacteria   & 77  & 1 FN  & sensitivity 98.70\% \\
 PNEUMONIA & virus      & 126 & 0 FN  & sensitivity 100\% \\
-NORMAL    & \texttt{IM-}      & 65  & 12 FP & specificity 81.54\% \\
-NORMAL    & \texttt{NORMAL2-} & 160 & 28 FP & specificity 82.50\% \\
+NORMAL    & \texttt{IM-}      & 65  & 10 FP & specificity 84.62\% \\
+NORMAL    & \texttt{NORMAL2-} & 160 & 29 FP & specificity 81.88\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 The only missed case lies in the bacteria subgroup; with 77 groups one miss is
 too few to conclude that bacterial pneumonia is harder to detect. The two NORMAL
-filename families reach almost the same specificity (81.54\% and 82.50\%).
+filename families reach similar specificity (84.62\% and 81.88\%).
 
-\subsection{Ablation: resize and augmentation}
+\subsection{Development experiments}
+\label{sec:development}
+The following experiments were run during development, before the final
+retraining, on the project's shared fold file. Their numbers belong to that
+earlier generation of models; for reference, the development ensemble raised 40
+false alarms and its ResNet18 and DenseNet121 members 52 and 44.
+
+\paragraph{Ablation: resize and augmentation.}
 Table~\ref{tab:ablation} shows a $2\times2$ design over resize policy and
 augmentation strength for ResNet18, run with the same folds and seed.
 
 \begin{table}[ht]
 \centering
-\caption{$2\times2$ preprocessing ablation (ResNet18, group level, test split).}
+\caption{$2\times2$ preprocessing ablation (ResNet18, development run, group
+level, test split).}
 \label{tab:ablation}
 \begin{tabular}{llcccc}
 \toprule
@@ -488,12 +517,12 @@ Resize is the decisive factor. Switching from letterbox to stretch removes 15
 false alarms with light augmentation ($74\to59$, McNemar $p=0.0003$) and 21 with
 strong augmentation ($73\to52$, $p=0.0001$). Changing the augmentation strength
 at fixed resize has no significant effect ($74\to73$, $p=1.0$; $59\to52$,
-$p=0.17$). This table also splits the 34 false alarms removed overall: 22
-($74\to52$) come from preprocessing and only 12 ($52\to40$) from ensembling.
-Notably, the cross-validation ranking is almost the reverse of the test ranking:
-B0 has the best OOF AUC (0.9994) and the worst test result.
+$p=0.17$). Of all interventions studied, the change of preprocessing from B0 to
+B1 ($74\to52$) is the largest reduction in false alarms. Notably, the
+cross-validation ranking is almost the reverse of the test ranking: B0 has the
+best OOF AUC (0.9994) and the worst test result.
 
-\subsection{Directions that did not help}
+\paragraph{Directions that did not help.}
 \label{sec:negative}
 Table~\ref{tab:negative} summarises interventions that gave no measured
 improvement. Two of them failed a gate defined on development data and were
@@ -501,14 +530,14 @@ therefore never scored on the test split.
 
 \begin{table}[ht]
 \centering
-\caption{Interventions without measured improvement.}
+\caption{Development interventions without measured improvement.}
 \label{tab:negative}
 \begin{tabular}{p{4.2cm}p{7.2cm}c}
 \toprule
 Intervention & Outcome & Scored on test? \\
 \midrule
 Hard-negative fine-tuning & original checkpoint kept in 5/5 folds & yes \\
-DeiT-Small & AUC on par with CNNs, specificity 0.6578 & yes \\
+DeiT-Small & AUC on par with CNNs, specificity 0.6578 (77 FP) & yes \\
 Ensemble with DeiT (R+D+T) & fixes 0, breaks 9 NORMAL groups (49 FP) & yes \\
 Rank-percentile averaging & specificity 0.6578, 77 false alarms & yes \\
 Probability calibration & no recovery of specificity after the ensemble & no gate \\
@@ -517,36 +546,35 @@ Frozen TorchXRayVision verifier & did not pass the development gate & no \\
 \end{tabular}
 \end{table}
 
-\paragraph{Hard-negative fine-tuning.}
-The loss weight of the hardest 25\% NORMAL training groups (244 groups per fold,
-ranked by OOF scores) was doubled for three epochs. Under the locked selection
-rule the original checkpoint (epoch 0) was kept in all five folds, and the
-pooled OOF predictions are identical to the source DenseNet121.
+\emph{Hard-negative fine-tuning.} The loss weight of the hardest 25\% NORMAL
+training groups (244 groups per fold, ranked by OOF scores) was doubled for three
+epochs. Under the locked selection rule the original checkpoint (epoch 0) was
+kept in all five folds, and the pooled OOF predictions are identical to the
+source DenseNet121.
 
-\paragraph{Rank-percentile averaging.}
-This strategy was marginally better in cross-validation (OOF specificity 0.9918
-vs.\ 0.9910) but collapsed on the test split (specificity 0.6578, 77 false
-alarms, worse than ResNet18 alone). A rank threshold implicitly assumes a fixed
-class prior, whereas the PNEUMONIA prevalence is 0.668 among OOF groups and only
-0.474 on the test split.
+\emph{Rank-percentile averaging.} This strategy was marginally better in
+cross-validation (OOF specificity 0.9918 vs.\ 0.9910) but collapsed on the test
+split (specificity 0.6578, 77 false alarms). A rank threshold implicitly assumes
+a fixed class prior, whereas the PNEUMONIA prevalence is 0.668 among OOF groups
+and only 0.474 on the test split.
 
-\paragraph{Calibration.}
-On the source domain calibration works: cross-fitted Platt scaling reduces the
-adaptive ECE by a factor of 3--8 across the four preprocessing configurations.
-On the test split the source-fitted calibrators make Brier score and ECE worse,
-because the test NORMAL scores are shifted in a way that is absent from the OOF
-data. Moreover, a monotone calibrator applied after averaging, followed by
-re-selecting the threshold on the same OOF ranking, cannot change any decision;
-this invariance was verified by unit tests and the measured recovery was
-exactly 0. Pre-ensemble calibration of B1 raised specificity from 0.769 to 0.809
-but did not improve discrimination (AUC 0.9779 vs.\ 0.9777), and no source-side
-signal could select it without looking at the test split.
+\emph{Calibration.} On the source domain calibration works: cross-fitted Platt
+scaling reduces the adaptive ECE by a factor of 3--8 across the four
+preprocessing configurations. On the test split the source-fitted calibrators
+make Brier score and ECE worse, because the test NORMAL scores are shifted in a
+way that is absent from the OOF data. Moreover, a monotone calibrator applied
+after averaging, followed by re-selecting the threshold on the same OOF ranking,
+cannot change any decision; this invariance was verified by unit tests and the
+measured recovery was exactly 0. Pre-ensemble calibration of B1 raised
+specificity from 0.769 to 0.809 but did not improve discrimination (AUC 0.9779
+vs.\ 0.9777), and no source-side signal could select it without looking at the
+test split.
 
-\paragraph{Chest-X-ray-specific verifier.}
-Features from two frozen TorchXRayVision encoders fed a linear second-stage
-verifier applied to cases passing a 99.5\%-sensitivity gate. The best OOF gain
-in specificity was $+0.0016$, below the pre-registered threshold of $+0.005$,
-so the verifier was rejected without being scored on the test split.
+\emph{Chest-X-ray-specific verifier.} Features from two frozen TorchXRayVision
+encoders fed a linear second-stage verifier applied to cases passing a
+99.5\%-sensitivity gate. The best OOF gain in specificity was $+0.0016$, below
+the pre-registered threshold of $+0.005$, so the verifier was rejected without
+being scored on the test split.
 
 % ---------------------------------------------------------------------------
 \section{Discussion and Limitations}
@@ -554,15 +582,18 @@ so the verifier was rejected without being scored on the test split.
 
 \subsection{AUC does not select a screening model (RQ2)}
 Equal global AUC does not imply equal performance at the operating point. Three
-observations from our data support this. (i) DeiT-Small reaches an AUC of 0.9789,
-close to both CNNs, yet its specificity drop from OOF to test is 0.327, against
-0.187 for DenseNet121. (ii) An alternative ensemble candidate (ResNet18 with a
+observations support this. (i) In the final run, the two members differ by
+0.0021 in test AUC but by 8 false alarms; in the development run, DeiT-Small had
+a higher AUC than ResNet18 (0.9789 vs.\ 0.9779) but 25 more false alarms, and
+its specificity dropped by 0.327 from OOF to test against 0.187 for DenseNet121.
+(ii) During development, an alternative ensemble candidate (ResNet18 with a
 different checkpoint rule + DenseNet121) had OOF specificity higher by two
 NORMAL groups (0.9926 vs.\ 0.9910) but HSAS@97 lower by 0.0144 (0.9450 vs.\
 0.9594), far larger than the tie margin; its ranking near the operating region
-is clearly worse. (iii) In Table~\ref{tab:main}, models with AUCs within 0.0022
-differ by up to 37 false alarms. This is why Spec@97 is the primary metric and
-HSAS@97 the tie-breaker.
+is clearly worse. (iii) Across the single models of Table~\ref{tab:main} and the development
+models (ResNet18 B1, DenseNet121, DeiT-Small), test AUCs lie within 0.0036 of
+each other while false alarms range from 37 to 77. This is why
+Spec@97 is the primary metric and HSAS@97 the tie-breaker.
 
 \subsection{Why internal results do not transfer (RQ3)}
 \label{sec:shortcut}
@@ -571,6 +602,8 @@ In the $2\times2$ ablation, the OOF AUCs of the four configurations span only
 0.0014, while their test AUCs span 0.0290. The rank correlation between the two
 is $-0.80$: the configuration that wins internally finishes last on the test
 split. Internal validation is saturated and cannot rank configurations reliably.
+The final run shows the same pattern at the model level: the ensemble is best on
+OOF data but not on the test split.
 
 \paragraph{A shortcut in the dataset.}
 Reading the JPEG headers directly shows that train/NORMAL images were saved with
@@ -602,46 +635,49 @@ each allowed number of misses (Table~\ref{tab:oracle}).
 \label{tab:oracle}
 \begin{tabular}{cccc}
 \toprule
-Max.\ FN & Min.\ sensitivity & Lowest FP & Specificity \\
+FN & Sensitivity & Lowest FP & Specificity \\
 \midrule
-1 & 99.51\% & 31 & 86.2\% \\
-3 & 98.52\% & 25 & 88.9\% \\
-6 & 97.04\% & 22 & 90.2\% \\
+1 & 99.51\% & 32 & 85.8\% \\
+3 & 98.52\% & 23 & 89.8\% \\
+5 & 97.54\% & 22 & 90.2\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-At the same 99.51\% sensitivity the ranking could reach 31 false alarms
-(86.2\%), which is within the 85\% target. The six-case gap between 40 and 34 is
-therefore not a limit of the representation but the price of locking the
+At the same 99.51\% sensitivity the ranking could reach 32 false alarms
+(85.8\%), which is within the 85\% target. The five-case gap between 39 and 34
+is therefore not a limit of the representation but the price of locking the
 threshold on pooled OOF data rather than on test labels. Going below 22 false
 alarms would require a different representation.
 
-The distribution of the 40 false alarms explains why threshold adjustment has
-little leverage: 8 lie close to the threshold ($0.587$--$0.70$), 16 are in the
-middle range ($0.70$--$0.90$) and 16 are confident errors with $p>0.90$; the
-median is 0.866 and the highest score is about 1.000. Any threshold or
-calibration change can only act on the first eight. The single missed case
-(\texttt{pneumonia:bacteria:154}) has $p = 0.017$, also a confident error rather
-than a borderline one.
+The distribution of the 39 false alarms explains why threshold adjustment has
+limited leverage: 12 lie close to the threshold ($0.502$--$0.70$), 10 are in the
+middle range ($0.70$--$0.90$) and 17 are confident errors with $p>0.90$; the
+median is 0.828 and the highest score is 0.9997. Any threshold or calibration
+change can only act on the first group. The single missed case
+(\texttt{pneumonia:bacteria:154}) has $p = 0.007$, also a confident error rather
+than a borderline one; the same group was the only miss of the development
+ensemble.
 
 \subsection{Grad-CAM observations}
 For the representative cases, the TN and FP groups lie close to the locked
-threshold ($p=0.586$ and $0.619$), the nearest TP has $p=0.744$ and the only FN
-has $p=0.017$. The two backbones do not agree on a single location: on the FP
-case, the share of activation in a 15\% geometric border is 55.8\% for the
-ResNet18 median map but 32.4\% for DenseNet121. On the FN case, 84.0\%
-(ResNet18) and 96.4\% (DenseNet121) of the activation lies in the border. These
-figures describe only the selected cases; the border may still contain lung
-periphery and is not equivalent to ``outside the lungs''. Explanations thus
-depend on the backbone and do not confirm correct or incorrect localisation.
+threshold ($p=0.502$ and $0.513$), the nearest TP has $p=0.600$ and the only FN
+has $p=0.007$. The two backbones do not agree on a single location: on the FP
+case, the share of activation in a 15\% geometric border is 45.8\% for the
+ResNet18 median map but 34.4\% for DenseNet121. On the FN case, 70.7\% of the
+ResNet18 activation lies in the border, while the DenseNet121 map is empty: none
+of its five checkpoints produces positive evidence for PNEUMONIA on this image.
+These figures describe only the selected cases; the border may still contain
+lung periphery and is not equivalent to ``outside the lungs''. Explanations
+thus depend on the backbone and do not confirm correct or incorrect
+localisation.
 
 \begin{figure}[ht]
 \centering
-\IfFileExists{../../artifacts/final/explainability/fig_gradcam_final.pdf}{%
-  \includegraphics[width=\linewidth]{../../artifacts/final/explainability/fig_gradcam_final.pdf}%
+\IfFileExists{../../artifacts/final/explainability_v2/fig_gradcam_final.pdf}{%
+  \includegraphics[width=\linewidth]{../../artifacts/final/explainability_v2/fig_gradcam_final.pdf}%
 }{\fbox{\parbox{0.9\linewidth}{\centering Grad-CAM figure:
-  \texttt{artifacts/final/explainability/fig\_gradcam\_final.pdf}}}}
+  \texttt{artifacts/final/explainability\_v2/fig\_gradcam\_final.pdf}}}}
 \caption{Grad-CAM consensus on the PNEUMONIA logit for the representative TN,
 FP, FN and TP cases. Top: stretched input; middle and bottom: median over the
 five ResNet18 and five DenseNet121 checkpoints. This is a post-hoc explanation,
@@ -650,7 +686,7 @@ not a lesion annotation.}
 \end{figure}
 
 \subsection{Comparison with prior work}
-The final model reaches a group-level accuracy of 90.4\%, below every figure in
+The final model reaches a group-level accuracy of 90.7\%, below every figure in
 Table~\ref{tab:literature}. Three measured factors all push in the same
 direction. First, we split by patient group and evaluate per group, whereas
 image-level splits allow images of one patient on both sides. Second, our
@@ -672,15 +708,22 @@ evaluation protocol rather than on the architecture.
         verified identifiers.
   \item \textbf{One seed per configuration} (seed 42, five folds); without
         run-to-run variance, small differences cannot be separated from chance,
-        which is why every comparison uses paired tests.
-  \item \textbf{Target not met.} Specificity is 82.22\%, six false alarms short
-        of the 85\% target.
+        which is why every comparison uses paired tests. The development and
+        final runs differ by only one false alarm, but two runs are not a
+        variance estimate.
+  \item \textbf{Two generations of models.} The development experiments and the
+        final run used different fold assignments; their numbers are reported
+        separately and not combined into one attribution.
+  \item \textbf{Ensemble not better than DenseNet121 on the test split.}
+        DenseNet121 alone raises two fewer false alarms ($p=0.63$).
+  \item \textbf{Target not met.} Specificity is 82.67\%, five false alarms
+        short of the 85\% target.
   \item \textbf{Small subgroups.} The bacteria subgroup has 77 groups and one
         miss; subgroup differences are inconclusive.
   \item \textbf{No external validation.}
   \item \textbf{Grad-CAM not clinically validated.} There are no masks or
         lesion annotations, and no clinician has reviewed the heat maps.
-  \item \textbf{Label noise not assessed.} Some of the 40 false alarms may be
+  \item \textbf{Label noise not assessed.} Some of the 39 false alarms may be
         genuinely abnormal films labelled NORMAL; no clinician has yet reviewed
         these cases.
 \end{itemize}
@@ -688,7 +731,7 @@ evaluation protocol rather than on the architecture.
 \subsection{Ethical considerations}
 No images are redistributed; scripts download the public source and rebuild the
 manifest, and the group key cannot be linked to real persons. The model still
-produces 40 false alarms among 225 normal groups, 40\% of them confident errors,
+produces 39 false alarms among 225 normal groups, 17 of them confident errors,
 so it must not be used as a stand-alone diagnostic tool or to remove films from
 a radiologist's worklist. The only role our evidence supports is screening with
 a clinician reviewing every positive case.
@@ -697,36 +740,35 @@ a clinician reviewing every positive case.
 \section{Conclusion}
 % ---------------------------------------------------------------------------
 
-\textbf{RQ1 --- yes, but the target was not reached.} Ensembling ResNet18 with
-DenseNet121 reduces false alarms from 52 to 40 relative to the controlled
-baseline B1, raising specificity from 0.7689 to 0.8222 at an unchanged
-sensitivity of 99.51\% ($p=0.0005$, 95\% CI $[+0.027, +0.084]$). Relative to the
-initial baseline B0 the reduction is $74\to40$, but 22 of those 34 cases come
-from changing the preprocessing. The 85\% target was missed by six cases, which
-lie within the ceiling of the current ranking.
+\textbf{RQ1 --- partly, and the target was not reached.} The most effective
+change was preprocessing: stretching instead of letterboxing reduced false
+alarms from 74 to 52 for ResNet18 at unchanged sensitivity. Ensembling ResNet18
+with DenseNet121 further reduced false alarms relative to ResNet18 (45 to 39,
+$p=0.031$, 95\% CI $[+0.009, +0.049]$) but not relative to DenseNet121 (37 versus
+39, $p=0.63$). The final model reaches 99.51\% sensitivity and 82.67\%
+specificity; the 85\% target was missed by five cases, which lie within the
+ceiling of the current ranking.
 
-\textbf{RQ2 --- not AUC.} Models whose AUCs differ by 0.0022 differ by up to 37
-false alarms. We select by Spec@97 with a 0.005 tie margin and use HSAS@97 to
-break ties.
+\textbf{RQ2 --- not AUC.} Models whose AUCs differ by a few thousandths differ
+by up to 40 false alarms. We select by Spec@97 with a 0.005 tie margin and use
+HSAS@97 to break ties.
 
 \textbf{RQ3 --- two measured causes.} Internal validation is saturated (OOF AUC
 spread 0.0014 vs.\ 0.0290 on test, rank correlation $-0.80$), and a dataset
 shortcut lets the JPEG encoding reveal the label of 96.6\% of development images,
 information that disappears on the test split.
 
-The final model reaches 99.51\% sensitivity and 82.22\% specificity at the group
-level, 23.1\% fewer false alarms than the controlled baseline. Equally important
-are the directions that did not help, including a Vision Transformer and a
-chest-X-ray-pretrained verifier; we report them with the same weight as positive
-results.
+Equally important are the directions that did not help, including a Vision
+Transformer and a chest-X-ray-pretrained verifier; we report them with the same
+weight as positive results.
 
 \paragraph{Next steps.}
 (1) External validation on new patients from another source, the most serious
-current limitation. (2) Blinded clinical reading of the 40 false alarms,
-starting with the 16 confident errors, to separate model errors from label
+current limitation. (2) Blinded clinical reading of the 39 false alarms,
+starting with the 17 confident errors, to separate model errors from label
 noise. (3) Multi-source data in which both classes span the same acquisition
 characteristics. (4) Several seeds per configuration to test whether the
-four-case difference between the ensemble and DenseNet121 is real. (5) A third
+difference between the ensemble and DenseNet121 is real. (5) A third
 ``needs review'' output, which may better serve the goal of reducing reading
 workload than forcing every image into one of two labels.
 
