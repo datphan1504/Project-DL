@@ -1,0 +1,15 @@
+{
+  "model": "ResNet18 + DenseNet121 retrained (RES-06), equal probability average",
+  "members": {
+    "resnet18": "stretch + strong augmentation + weighted CE; checkpoint by image validation AUC",
+    "densenet121": "stretch + strong augmentation + weighted CE; checkpoint by group Spec@97 then NLL"
+  },
+  "aggregation": "equal probability mean",
+  "threshold": 0.5022352002561092,
+  "threshold_source": "pooled out-of-fold, exact search over observed scores",
+  "threshold_objective": "maximise specificity at sensitivity >= 0.97",
+  "primary_unit": "filename-derived group",
+  "research_run": "artifacts/research/res06",
+  "supersedes": "v1 (RES-04 checkpoints are no longer available)",
+  "benchmark_status": "known engineering benchmark, repeatedly inspected; not an untouched holdout"
+}

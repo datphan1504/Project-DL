@@ -1,7 +1,8 @@
 """Versioned model registry with SHA-256 verification of the frozen ensemble.
 
-The registry knows the ten frozen checkpoints of the final ResNet18 v4 +
-DenseNet121 v5 ensemble and their published checksums. A checkpoint is only
+The registry knows the ten frozen checkpoints of the current release (``v2``:
+the RES-06 retraining of the ResNet18 + DenseNet121 ensemble) and their
+published checksums. A checkpoint is only
 deserialized after its bytes match the registry, so a damaged download or a
 checkpoint from another training run fails loudly instead of silently
 changing predictions.
@@ -23,8 +24,11 @@ from src.research import PRESETS, build_research_model
 from src.utils import load_checkpoint
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG_PATH = Path("artifacts/final/configs/final_model_config.json")
-FROZEN_INPUTS = Path("artifacts/final/provenance/frozen_input_manifest.csv")
+#: Frozen release served by the app; see scripts/final_evaluation.RELEASES.
+RELEASE = "v2"
+CONFIG_PATH = Path("artifacts/final/configs/final_model_config_v2.json")
+FROZEN_INPUTS = Path("artifacts/final/provenance/frozen_input_manifest_v2.csv")
+EXPLAINABILITY_DIR = Path("artifacts/final/explainability_v2")
 MODEL_DIR_ENV = "CXR_MODEL_DIR"
 ARCHITECTURES = {
     "resnet18_checkpoint": "resnet18",
@@ -131,15 +135,18 @@ def model_directories(
     """List checkpoint directories in lookup order.
 
     Args:
-        root: Repository root holding the original ``notebooks/results_v*``.
+        root: Repository root holding the git-ignored ``models/`` directory.
         model_dir: Explicit directory; defaults to ``$CXR_MODEL_DIR``.
 
     Returns:
-        Explicit/environment directory first, then the repository locations.
+        Explicit/environment directory first, then ``models/`` and the
+        historical ``notebooks/results_v4|v5`` locations. A file found there
+        is still rejected unless its SHA-256 matches the current release.
     """
     explicit = model_dir or os.environ.get(MODEL_DIR_ENV)
     dirs = [Path(explicit)] if explicit else []
     return dirs + [
+        Path(root) / "models",
         Path(root) / "notebooks/results_v4",
         Path(root) / "notebooks/results_v5",
     ]

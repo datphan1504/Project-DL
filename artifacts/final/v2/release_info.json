@@ -1,0 +1,33 @@
+{
+  "release": "v2",
+  "created_utc": "2026-12-16T09:40:19+00:00",
+  "git": {
+    "commit": "52e2c8a2501dbfc40289429a2ad77c5476a87311",
+    "dirty": false
+  },
+  "python": "3.12.10",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "packages": {
+    "numpy": "2.4.3",
+    "pandas": "3.0.1",
+    "scikit-learn": "1.8.0",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2",
+    "torch": "2.6.0+cpu"
+  },
+  "release_manifest": "artifacts/final/v2/release_manifest.csv",
+  "release_manifest_sha256": "f9551220be4dd86c600d0ecc24e292ec4c49552f9fec0c2900e2dd825439ac86",
+  "status_counts": {
+    "ok": 44
+  },
+  "tier_counts": {
+    "external": 10,
+    "repository": 24,
+    "release": 10
+  },
+  "policy": [
+    "Files in this directory are written once; changes need a new release version.",
+    "Missing artifacts are listed with their published checksum and were not regenerated or substituted.",
+    "No threshold, model or calibration was selected on benchmark labels in this release."
+  ]
+}

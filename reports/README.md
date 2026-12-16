@@ -2,10 +2,11 @@
 
 Các báo cáo dưới đây ghi lại mạch điều tra khoa học theo từng giai đoạn nghiên
 cứu (chạy trên prediction đã đóng băng, không huấn luyện lại mạng nào). Kết quả
-ensemble cuối (`ResNet18 + DenseNet121`, ngưỡng khóa OOF `0.587268`) được trình
-bày tại [`../docs/res04_ensemble_and_paired_tests.md`](../docs/res04_ensemble_and_paired_tests.md),
-và bộ giải thích hậu kiểm Grad-CAM nằm tại
-[`../artifacts/final/explainability/`](../artifacts/final/explainability/).
+ensemble RES-04 (`ResNet18 + DenseNet121`, ngưỡng khóa OOF `0.587268`) được trình
+bày tại [`../docs/res04_ensemble_and_paired_tests.md`](../docs/res04_ensemble_and_paired_tests.md).
+Mô hình đang phục vụ là bản huấn luyện lại (release v2, ngưỡng `0.502235`), xem
+[`../docs/release_v2.md`](../docs/release_v2.md); Grad-CAM hậu kiểm của v2 nằm tại
+[`../artifacts/final/explainability_v2/`](../artifacts/final/explainability_v2/).
 
 ## Thứ tự đọc (Milestone 3 — Audit & XAI)
 

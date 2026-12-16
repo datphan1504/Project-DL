@@ -12,7 +12,7 @@ short_description: Research demo, not a medical device
 # Chest X-ray pneumonia demo (research prototype)
 
 Streamlit demo of the frozen ResNet18 + DenseNet121 ensemble from
-Project-DL, with a locked pooled-OOF threshold of 0.587268, drift warnings
+Project-DL (release v2), with a locked pooled-OOF threshold of 0.502235, drift warnings
 and a Monitoring tab. This Space is deployed automatically from the `main`
 branch by `.github/workflows/mlops.yml`.
 

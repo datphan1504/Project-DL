@@ -1,0 +1,82 @@
+{
+  "release_scope": "Locked replay of the RES-06 retrained ensemble",
+  "model": "ResNet18 + DenseNet121 retrained (RES-06), equal probability average",
+  "aggregation": "equal probability mean",
+  "primary_unit": "filename-derived group",
+  "positive_class": "PNEUMONIA (1); p >= threshold is positive",
+  "threshold": 0.5022352002561092,
+  "threshold_target_sensitivity": 0.97,
+  "threshold_rule": "maximise specificity at sensitivity >= 0.97",
+  "threshold_derived_from": "artifacts/research/res06/reference/predictions/predictions_oof_final_ensemble_groups.csv",
+  "benchmark_status": "known engineering benchmark, repeatedly inspected; not an untouched holdout",
+  "benchmark": {
+    "n_groups": 428,
+    "n_normal": 225,
+    "n_pneumonia": 203,
+    "prevalence": 0.4742990654205608,
+    "tn": 186,
+    "fp": 39,
+    "fn": 1,
+    "tp": 202,
+    "sensitivity": 0.9950738916256158,
+    "specificity": 0.8266666666666667,
+    "ppv": 0.8381742738589212,
+    "npv": 0.9946524064171123,
+    "accuracy": 0.9065420560747663,
+    "roc_auc": 0.9784345922276956,
+    "pr_auc": 0.9680432407396689,
+    "brier": 0.07504052198134648,
+    "log_loss": 0.2828132510941932,
+    "ci95": {
+      "sensitivity": {
+        "low": 0.9852216748768473,
+        "high": 1.0
+      },
+      "specificity": {
+        "low": 0.7777777777777778,
+        "high": 0.8755555555555555
+      },
+      "roc_auc": {
+        "low": 0.96415982484948,
+        "high": 0.9899507389162562
+      }
+    }
+  },
+  "oof_at_lock": {
+    "n_groups": 3669,
+    "n_normal": 1219,
+    "n_pneumonia": 2450,
+    "prevalence": 0.6677568819841919,
+    "tn": 1208,
+    "fp": 11,
+    "fn": 73,
+    "tp": 2377,
+    "sensitivity": 0.970204081632653,
+    "specificity": 0.9909762100082035,
+    "ppv": 0.9953936348408711,
+    "npv": 0.9430132708821234,
+    "accuracy": 0.9771054783319706,
+    "roc_auc": 0.9982712494349668,
+    "pr_auc": 0.9991516701055299,
+    "brier": 0.0183521787608699,
+    "log_loss": 0.06729956905009644
+  },
+  "bootstrap": {
+    "reps": 10000,
+    "seed": 42,
+    "scheme": "percentile; groups resampled within class; fixed threshold"
+  },
+  "input_sha256": {
+    "artifacts/final/configs/final_model_config_v2.json": "6d34a51f7da4cdfb3e87962de3b410afcd8cc68b47219ccc034b6bf039c82615",
+    "artifacts/research/res06/reference/predictions/predictions_oof_final_ensemble_groups.csv": "12d243de6d6f07b28fc5d3a48b68cb01f87327c9a68e425c3912084cd6a1bda6",
+    "artifacts/research/res06/reference/predictions/predictions_benchmark_final_ensemble_groups.csv": "e16f191f13c838dbc848412301da8b10d1a05dadb68caad5e421bdf18906ac99"
+  },
+  "limitations": [
+    "Benchmark is the original Kaggle test split, inspected repeatedly during research; these numbers are a locked replay, not an untouched holdout.",
+    "RES-06 retrained both members with the same recipes on its own five-fold assignment; numbers are not comparable fold-by-fold with RES-04 or the DATA-02 Protocol B file.",
+    "The ten checkpoints are stored outside Git and verified by SHA-256 against the frozen-input manifest.",
+    "Unit of analysis is the filename-derived group, not a verified patient.",
+    "Bootstrap intervals hold the threshold and class sizes fixed and do not include training or threshold-selection variability.",
+    "Probabilities are not calibrated clinical risks; see reports/calibration_audit_report.md."
+  ]
+}

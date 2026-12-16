@@ -5,8 +5,8 @@ Every figure is rebuilt from CSV/JSON already in the repository or written by
 checksum together with the checksums of the tables it was drawn from.
 
 Usage:
-    python scripts/make_final_figures.py --metrics artifacts/final/v1/metrics \
-        --output artifacts/final/v1/figures
+    python scripts/make_final_figures.py --release v2 \
+        --metrics artifacts/final/v2/metrics --output artifacts/final/v2/figures
 """
 
 from __future__ import annotations
@@ -27,14 +27,8 @@ from sklearn.metrics import roc_curve  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from scripts.final_evaluation import LATEST, RELEASES  # noqa: E402
 from src.provenance import sha256_file  # noqa: E402
-
-OOF = (
-    "artifacts/research/res04/reference/predictions/"
-    "predictions_oof_final_ensemble_groups.csv"
-)
-COMPARISON = "artifacts/research/res04/ensemble_comparison.csv"
-FRONTIER = "artifacts/research/res04/oracle_frontier.csv"
 
 # Reference data-viz palette, light surface (two categorical slots only).
 SURFACE, INK, INK_2 = "#ffffff", "#191919", "#666666"
@@ -298,13 +292,16 @@ def frontier_figure(frontier: pd.DataFrame, metrics: dict, path: Path) -> None:
     _save(fig, path)
 
 
-def make_figures(root: Path, metrics_dir: Path, output: Path) -> pd.DataFrame:
+def make_figures(
+    root: Path, metrics_dir: Path, output: Path, release: str = LATEST
+) -> pd.DataFrame:
     """Render all report figures into a new directory and write their manifest.
 
     Args:
         root: Repository root.
         metrics_dir: Directory written by scripts/final_evaluation.py.
         output: New figure directory; must not exist.
+        release: Key of ``RELEASES`` whose research tables are drawn.
 
     Returns:
         The figure manifest.
@@ -313,10 +310,14 @@ def make_figures(root: Path, metrics_dir: Path, output: Path) -> pd.DataFrame:
         FileExistsError: The output directory already exists.
     """
     _style()
+    spec = RELEASES[release]
+    oof_path = spec.oof
+    comparison_path = f"{spec.research}/ensemble_comparison.csv"
+    frontier_path = f"{spec.research}/oracle_frontier.csv"
     metrics_path = metrics_dir / "final_metrics.json"
     decisions_path = metrics_dir / "benchmark_group_decisions.csv"
     metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
-    oof = pd.read_csv(root / OOF)
+    oof = pd.read_csv(root / oof_path)
     bench = pd.read_csv(decisions_path)
     output.mkdir(parents=True, exist_ok=False)
 
@@ -330,27 +331,27 @@ def make_figures(root: Path, metrics_dir: Path, output: Path) -> pd.DataFrame:
         ("fig_confusion_matrix.png", [metrics_path], confusion_figure, (metrics,)),
         (
             "fig_roc_oof_vs_benchmark.png",
-            [metrics_path, root / OOF, decisions_path],
+            [metrics_path, root / oof_path, decisions_path],
             roc_figure,
             (metrics, oof, bench),
         ),
         (
             "fig_score_distribution_by_class.png",
-            [metrics_path, root / OOF, decisions_path],
+            [metrics_path, root / oof_path, decisions_path],
             distribution_figure,
             (metrics, oof, bench),
         ),
         (
             "fig_candidate_comparison.png",
-            [root / COMPARISON],
+            [root / comparison_path],
             comparison_figure,
-            (pd.read_csv(root / COMPARISON),),
+            (pd.read_csv(root / comparison_path),),
         ),
         (
             "fig_oracle_frontier.png",
-            [root / FRONTIER, metrics_path],
+            [root / frontier_path, metrics_path],
             frontier_figure,
-            (pd.read_csv(root / FRONTIER), metrics),
+            (pd.read_csv(root / frontier_path), metrics),
         ),
     ]
     rows = []
@@ -379,8 +380,10 @@ def main() -> None:
     parser.add_argument("--root", type=Path, default=root)
     parser.add_argument("--metrics", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--release", choices=sorted(RELEASES), default=LATEST)
     args = parser.parse_args()
-    print(make_figures(args.root.resolve(), args.metrics, args.output).to_string())
+    figures = make_figures(args.root.resolve(), args.metrics, args.output, args.release)
+    print(figures.to_string())
 
 
 if __name__ == "__main__":

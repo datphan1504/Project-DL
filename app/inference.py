@@ -6,7 +6,7 @@ Two modes are supported:
   research evaluation transform, an equal probability mean, the locked
   pooled-OOF threshold and fold-consensus Grad-CAM.
 * ``frozen_showcase``: no weights are loaded; the engine serves the frozen
-  Grad-CAM cases from ``artifacts/final/explainability/``. This is the
+  Grad-CAM cases of the current release (``EXPLAINABILITY_DIR``). This is the
   fallback for CPU-only machines or when the ten checkpoints are absent.
 
 Preprocessing is not reimplemented here: images are decoded exactly as
@@ -27,6 +27,7 @@ from PIL import Image
 from torch import nn
 
 from app.registry import (
+    EXPLAINABILITY_DIR,
     ROOT,
     CheckpointError,
     FrozenModelConfig,
@@ -47,7 +48,10 @@ from src.explainability import (
 LIVE = "live_ensemble"
 SHOWCASE = "frozen_showcase"
 MODES = (LIVE, SHOWCASE)
-SHOWCASE_DIR = Path("artifacts/final/explainability")
+SHOWCASE_DIR = EXPLAINABILITY_DIR
+#: Family probabilities are recomputed during Grad-CAM, on another device than
+#: the archived ensemble scores; they agree only up to float/AMP noise.
+FAMILY_ATOL = 1e-3
 EVAL_TRANSFORM = get_eval_transforms(DataConfig())
 
 ImageInput = Image.Image | str | Path
@@ -318,6 +322,6 @@ def load_showcase(root: Path, registry: FrozenModelConfig) -> pd.DataFrame:
     ).add_prefix("p_")
     cases = cases.join(family, on="filename")
     ensemble = cases[["p_resnet18", "p_densenet121"]].mean(axis=1)
-    if not np.allclose(ensemble, cases["p_ensemble_image"], rtol=0, atol=1e-6):
+    if not np.allclose(ensemble, cases["p_ensemble_image"], rtol=0, atol=FAMILY_ATOL):
         raise ValueError("Showcase family probabilities do not match the ensemble.")
     return cases

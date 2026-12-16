@@ -12,6 +12,7 @@ from torch.utils.data import DataLoader
 
 from app.inference import LIVE, SHOWCASE, InferenceEngine, ShowcaseError, preprocess
 from app.registry import (
+    EXPLAINABILITY_DIR,
     ROOT,
     CheckpointError,
     CheckpointSpec,
@@ -71,7 +72,7 @@ def _rows(paths: list[Path]) -> list[dict[str, str]]:
 
 def test_registry_reads_frozen_config_and_ten_checksums() -> None:
     registry = load_registry()
-    assert registry.threshold == 0.5872680097818375
+    assert registry.threshold == 0.5022352002561092
     assert [m.architecture for m in registry.members] == ["resnet18"] * 5 + [
         "densenet121"
     ] * 5
@@ -162,24 +163,23 @@ def test_damaged_or_wrong_version_checkpoint_fails_clearly(
         )
 
 
-def test_missing_checkpoints_fall_back_to_frozen_showcase(tmp_path: Path) -> None:
+def test_missing_checkpoints_fall_back_to_frozen_showcase(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Hide any real checkpoints in models/ or notebooks/ from the lookup.
+    monkeypatch.setattr(
+        "app.inference.model_directories", lambda root, model_dir: [tmp_path]
+    )
     registry = load_registry()
     with pytest.raises(CheckpointError, match="missing: .*fold"):
         InferenceEngine.create(LIVE, model_dir=tmp_path, registry=registry)
-    if all(
-        (ROOT / "notebooks/results_v4" / m.filename).is_file()
-        for m in registry.members[:5]
-    ):
-        pytest.skip("real checkpoints present; fallback path not reachable")
     engine = InferenceEngine.create("auto", model_dir=tmp_path, device="cpu")
     assert engine.mode == SHOWCASE and not engine.members
 
 
 def test_frozen_showcase_serves_locked_cases_on_cpu() -> None:
     engine = InferenceEngine.create(SHOWCASE, device="cpu")
-    cases = pd.read_csv(
-        ROOT / "artifacts/final/explainability/gradcam_case_manifest.csv"
-    )
+    cases = pd.read_csv(ROOT / EXPLAINABILITY_DIR / "gradcam_case_manifest.csv")
     result = engine.predict(cases["filename"].tolist(), filenames=cases["filename"])
     assert result.mode == SHOWCASE
     assert result.images["category"].tolist() == ["TN", "FP", "FN", "TP"]

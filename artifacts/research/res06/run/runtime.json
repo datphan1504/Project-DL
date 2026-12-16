@@ -1,0 +1,8 @@
+{
+  "pid": 30248,
+  "state": "completed",
+  "python": "3.12.16",
+  "git_commit": "b691af942e9589bed0679b7be42b970b695dda1f",
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "batch_size": 32
+}

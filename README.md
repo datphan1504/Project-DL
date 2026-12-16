@@ -128,7 +128,7 @@ Ví dụ khi chạy **fold 0**, các dòng `partition=development` có `fold=0` 
 | **1 · Data & Splits** | #1–#5 | [`src/dataset.py`](src/dataset.py), [`src/data/`](src/data/), [`scripts/`](scripts/), [`configs/data/`](configs/data/), [`tests/`](tests/) | Manifest, split và API DataLoader cho Member 2–4. Lưu báo cáo ở [`reports/data/`](reports/data/). |
 | **2 · Core & CI** | #6–#10 | [`src/models/`](src/models/), [`configs/baseline/`](configs/baseline/), [`tests/core/`](tests/core/), [`.github/workflows/`](.github/workflows/). Đặt CLI train/evaluate trong `src/`. | Cấu hình, checkpoint, log và dự đoán baseline ở [`artifacts/baseline/`](artifacts/baseline/) cho Member 3–4. |
 | **3 · Research & Ensemble** | #11–#15 | [`src/evaluation/`](src/evaluation/), [`configs/experiments/`](configs/experiments/), [`notebooks/`](notebooks/) | Dự đoán out-of-fold, kết quả thí nghiệm, checkpoint và ngưỡng ensemble ở [`artifacts/research/`](artifacts/research/) cho Member 4–5. |
-| **4 · Audit & XAI** | #16–#20 | [`src/evaluation/`](src/evaluation/), [`src/explainability/`](src/explainability/), [`tests/`](tests/) | Kiểm toán đường tắt JPEG/biến nhiễu, hiệu chuẩn xác suất, probing tầng ẩn, Grad-CAM đồng thuận ở [`artifacts/final/explainability/`](artifacts/final/explainability/) và chuỗi báo cáo ở [`reports/`](reports/) cho Member 3 và 5. |
+| **4 · Audit & XAI** | #16–#20 | [`src/evaluation/`](src/evaluation/), [`src/explainability/`](src/explainability/), [`tests/`](tests/) | Kiểm toán đường tắt JPEG/biến nhiễu, hiệu chuẩn xác suất, probing tầng ẩn, Grad-CAM đồng thuận ở [`artifacts/final/explainability_v2/`](artifacts/final/explainability_v2/) (v1: [`explainability/`](artifacts/final/explainability/)) và chuỗi báo cáo ở [`reports/`](reports/) cho Member 3 và 5. |
 | **5 · Provenance, Demo & Docs** | #21–#25 | [`app/`](app/), [`clinical_review_package/`](clinical_review_package/), [`reports/final/`](reports/final/), [`slides/`](slides/) | Bản kết quả đóng băng có checksum ở [`artifacts/final/`](artifacts/final/), demo, báo cáo, Model Card và slide cho cả nhóm. |
 
 ## Đưa thay đổi lên GitHub
@@ -196,19 +196,26 @@ thủ nguyên tắc không tối ưu ngược trên benchmark:
 - **XAI-04 (Multi-Architecture Grad-CAM):** [`src/explainability/grad_cam.py`](src/explainability/grad_cam.py)
   và `scripts/generate_ensemble_gradcam.py` quản lý hooks an toàn bằng
   `try...finally`, tổng hợp bản đồ nhiệt đồng thuận (trung vị & IQR 5 fold) cho
-  `ResNet18` và `DenseNet121` tại [`artifacts/final/explainability/`](artifacts/final/explainability/).
+  `ResNet18` và `DenseNet121` tại [`artifacts/final/explainability_v2/`](artifacts/final/explainability_v2/)
+  (release v2; bản v1 ở [`artifacts/final/explainability/`](artifacts/final/explainability/)).
 - **XAI-05 (Unit Tests & Audit Reports):** bộ test CPU cho calibration, label
   shift, Grad-CAM và chuỗi báo cáo khoa học có thứ tự đọc tại [`reports/README.md`](reports/README.md).
 
 ## APP-01 · Đóng băng kết quả cuối và provenance SHA-256
 
-Bản phát hành đóng băng nằm ở [`artifacts/final/v1/`](artifacts/final/v1/):
+**Bản đang dùng là [v2](docs/release_v2.md)** ([`artifacts/final/v2/`](artifacts/final/v2/)):
+ensemble ResNet18 + DenseNet121 huấn luyện lại (RES-06) vì 10 checkpoint gốc của
+v1 không còn. Ngưỡng khóa `0.5022352002561092`, benchmark **TN=186, FP=39,
+FN=1, TP=202**, đủ 10 checkpoint (đặt trong `models/`, không commit) và
+`--verify v2 --strict` đạt 44/44.
+
+Bản v1 (lịch sử) nằm ở [`artifacts/final/v1/`](artifacts/final/v1/):
 ngưỡng khóa `0.5872680097818375` tìm lại từ pooled OOF, phát lại benchmark đúng
 **TN=185, FP=40, FN=1, TP=202**, 5 biểu đồ vẽ từ bảng gốc và
 `release_manifest.csv` ghi SHA-256 cho từng artifact. Kiểm tra bằng
 `python scripts/freeze_release.py --verify v1`; mọi thay đổi sau khi đóng băng
-cần phiên bản mới (`--create v2`). 10 checkpoint và OOF mức ảnh từng thành viên
-chưa có trong repository nên được ghi `missing` kèm hash kỳ vọng.
+cần phiên bản mới. 10 checkpoint và OOF mức ảnh từng thành viên của v1
+không có trong repository nên được ghi `missing` kèm hash kỳ vọng.
 [Hướng dẫn, kết quả và giới hạn](docs/app01_freeze_and_provenance.md).
 
 ## APP-02..05 · API, Web demo, giám sát drift, Docker và CI/CD

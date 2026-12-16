@@ -1,6 +1,6 @@
 # Ứng dụng demo và API
 
-Tầng ứng dụng của ensemble cuối (ResNet18 v4 + DenseNet121 v5) với ngưỡng khóa OOF `0.587268`.
+Tầng ứng dụng của ensemble cuối, [release v2](../docs/release_v2.md) (ResNet18 + DenseNet121 huấn luyện lại, RES-06), với ngưỡng khóa OOF `0.502235`.
 
 | File | Vai trò |
 |---|---|
@@ -21,8 +21,8 @@ pip install -r requirements.txt -r requirements-app.txt
 Biến `CXR_INFERENCE_MODE`:
 
 - `auto` (mặc định): dùng `live_ensemble` khi có GPU và đủ 10 checkpoint, ngược lại `frozen_showcase`.
-- `live_ensemble`: chạy 10 checkpoint (cả trên CPU). Đặt `CXR_MODEL_DIR` trỏ tới thư mục chứa file `.pth`.
-- `frozen_showcase`: không nạp trọng số; chỉ trả kết quả đóng băng của 4 ca mẫu TN/FP/FN/TP trong `artifacts/final/explainability/showcase/`.
+- `live_ensemble`: chạy 10 checkpoint (cả trên CPU). Đặt 10 file `.pth` vào `models/` hoặc trỏ `CXR_MODEL_DIR` tới thư mục chứa chúng; file nào sai SHA-256 so với `frozen_input_manifest_v2.csv` đều bị từ chối.
+- `frozen_showcase`: không nạp trọng số; chỉ trả kết quả đóng băng của 4 ca mẫu TN/FP/FN/TP trong `artifacts/final/explainability_v2/showcase/`.
 
 ## Chạy Web demo
 
@@ -45,7 +45,7 @@ Tài liệu API tự động: `http://localhost:8000/docs`.
 ## Giao diện
 
 - Chọn nhanh 4 ca mẫu (chạy tức thì, không cần GPU) hoặc tải lên nhiều ảnh của cùng một ca.
-- Thanh `p_group` với vạch ngưỡng khóa `0.587268`, xác suất theo nhánh ResNet18/DenseNet121, thời gian suy luận.
+- Thanh `p_group` với vạch ngưỡng khóa `0.502235`, xác suất theo nhánh ResNet18/DenseNet121, thời gian suy luận.
 - Ảnh gốc và Grad-CAM đồng thuận có thanh trượt độ trong suốt (chỉ ở `live_ensemble`).
 - Cảnh báo: nguyên mẫu nghiên cứu, **không** thay thế chẩn đoán lâm sàng; danh sách giới hạn nghiên cứu.
 
