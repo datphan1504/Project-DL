@@ -26,7 +26,7 @@ from app.streamlit_app import (
 from src.provenance import sha256_file
 
 APP = str(Path(__file__).resolve().parents[1] / "app/streamlit_app.py")
-THRESHOLD = "0.587268"
+THRESHOLD = "0.502235"
 
 
 def encode(seed: int, size: tuple[int, int] = (64, 48)) -> bytes:

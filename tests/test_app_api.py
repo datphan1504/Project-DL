@@ -17,9 +17,9 @@ from app.inference import LIVE, SHOWCASE, InferenceEngine
 from app.registry import CheckpointSpec, FrozenModelConfig, build_member
 from src.provenance import sha256_file
 
-TN = "NORMAL2-IM-0316-0001.jpeg"  # p = 0.5859 < locked threshold
-FP = "NORMAL2-IM-0364-0001.jpeg"  # p = 0.6188
-TP = "person1655_virus_2861.jpeg"  # p = 0.7442
+TN = "NORMAL2-IM-0277-0001.jpeg"  # p = 0.5017 < locked threshold
+FP = "NORMAL2-IM-0364-0001.jpeg"  # p = 0.5131
+TP = "person1655_virus_2861.jpeg"  # p = 0.5996
 
 
 def encode(size: tuple[int, int] = (64, 48), fmt: str = "JPEG", seed: int = 0) -> bytes:
@@ -65,7 +65,7 @@ def test_openapi_docs_and_info_endpoints(showcase: TestClient) -> None:
     assert {"/health", "/model-info", "/predict", "/metrics"} <= set(paths)
     assert showcase.get("/health").json() == {"status": "ok", "mode": SHOWCASE}
     info = showcase.get("/model-info").json()
-    assert info["threshold"] == 0.5872680097818375
+    assert info["threshold"] == 0.5022352002561092
     assert info["checkpoints_registered"] == 10
     assert info["artifact_status"] == "showcase_only"
     assert len(info["members"]) == 10

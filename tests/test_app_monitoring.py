@@ -20,11 +20,11 @@ from app.monitoring import (
     check_drift,
     image_profile,
 )
-from app.registry import ROOT
+from app.registry import EXPLAINABILITY_DIR, ROOT
 from src.evaluation.nuisance_features import extract, extract_bytes
 
-SHOWCASE_DIR = ROOT / "artifacts/final/explainability/showcase"
-TN = "NORMAL2-IM-0316-0001.jpeg"
+SHOWCASE_DIR = ROOT / EXPLAINABILITY_DIR / "showcase"
+TN = "NORMAL2-IM-0277-0001.jpeg"
 APP = str(ROOT / "app/streamlit_app.py")
 
 

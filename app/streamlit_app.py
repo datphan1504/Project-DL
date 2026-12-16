@@ -32,12 +32,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.api import MAX_FILES, describe_engine, serve_case  # noqa: E402
 from app.inference import LIVE, InferenceEngine  # noqa: E402
 from app.monitoring import Monitor, TelemetryLog  # noqa: E402
-from app.registry import ROOT  # noqa: E402
+from app.registry import EXPLAINABILITY_DIR, ROOT  # noqa: E402
 from src.provenance import sha256_file  # noqa: E402
 
 API_URL_ENV = "API_URL"
 MODE_ENV = "CXR_INFERENCE_MODE"
-SHOWCASE_DIR = ROOT / "artifacts/final/explainability"
+SHOWCASE_DIR = ROOT / EXPLAINABILITY_DIR
 DISCLAIMER = (
     "Nguyên mẫu nghiên cứu phục vụ học tập. KHÔNG phải thiết bị y tế và "
     "KHÔNG thay thế chẩn đoán lâm sàng của bác sĩ."
@@ -201,7 +201,7 @@ def load_samples(directory: Path = SHOWCASE_DIR) -> list[Sample]:
     """Load the showcase images after checking their SHA-256.
 
     Args:
-        directory: ``artifacts/final/explainability``.
+        directory: Grad-CAM directory of the current release.
 
     Returns:
         Samples in TN, FP, FN, TP order.
