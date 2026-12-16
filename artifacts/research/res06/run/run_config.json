@@ -1,0 +1,54 @@
+{
+  "mode": "full",
+  "threshold": 0.5022352002561092,
+  "threshold_source": "pooled_grouped_oof",
+  "target_sensitivity": 0.97,
+  "seed": 42,
+  "image_size": 224,
+  "checkpoints": {
+    "resnet18": [
+      {
+        "path": "resnet18/stretch_manh_fold0.pth",
+        "sha256": "34a63236a3477926f7db78e276c872d4dd2611707b1350a5eaf8d7a04523e133"
+      },
+      {
+        "path": "resnet18/stretch_manh_fold1.pth",
+        "sha256": "0b4c2fa9feecaa5eb962390ab75417371f68f0973408ed3199df7172b9e26a00"
+      },
+      {
+        "path": "resnet18/stretch_manh_fold2.pth",
+        "sha256": "bb723dc01de020be4f3babfa6ba82e1086476cd83d55d0bcd76f129663cc5cf6"
+      },
+      {
+        "path": "resnet18/stretch_manh_fold3.pth",
+        "sha256": "96a938970659eec8b9fc0046e144341ef2091cd57509d241433982b2636ada57"
+      },
+      {
+        "path": "resnet18/stretch_manh_fold4.pth",
+        "sha256": "5c22b6e947911092dff34104feb81ed2862ff6e0446f3377fecd47a3decf7603"
+      }
+    ],
+    "densenet121": [
+      {
+        "path": "densenet121/densenet121_robust_fold0.pth",
+        "sha256": "cd9b4c4952d2996754a3074642982299bfe3d8b81f62c6634cd8b30b7fcbcbf3"
+      },
+      {
+        "path": "densenet121/densenet121_robust_fold1.pth",
+        "sha256": "febae54ba2c0594d1fba475347bcf85b650ed0f5bf8e909e0e056a4f878d217e"
+      },
+      {
+        "path": "densenet121/densenet121_robust_fold2.pth",
+        "sha256": "e60de24080e10a56559a1977186024144f4366f26134302fdfcc7e1280746b20"
+      },
+      {
+        "path": "densenet121/densenet121_robust_fold3.pth",
+        "sha256": "da2a6cac2504698afcf97afce0641a05636da48f75467fa44dabf1bfc7d6130d"
+      },
+      {
+        "path": "densenet121/densenet121_robust_fold4.pth",
+        "sha256": "90abd255ec0cd778862a8ed4a18944c271eb24b054068ad853b0384db23b3568"
+      }
+    ]
+  }
+}

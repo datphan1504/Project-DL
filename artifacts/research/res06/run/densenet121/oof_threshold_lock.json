@@ -1,0 +1,6 @@
+{
+  "threshold": 0.48483744263648987,
+  "target": 0.97,
+  "n_groups": 3669,
+  "oof_sha256": "6cd66de26ac6ddb4aade2edb58e5c25c00368aba2cb93609567fbc5b8b658f56"
+}

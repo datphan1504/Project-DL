@@ -1,0 +1,30 @@
+{
+  "experiment": "densenet121_robust",
+  "architecture": "densenet121",
+  "checkpoint_rule": "v5",
+  "epochs": 12,
+  "patience": 3,
+  "batch_size": 32,
+  "learning_rate": 0.0001,
+  "weight_decay": 1e-05,
+  "seed": 42,
+  "num_workers": 0,
+  "pretrained": true,
+  "model_id": "deit_small_patch16_224.fb_in1k",
+  "n_folds": 5,
+  "run_mode": "full",
+  "folds_trained": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "image_size": 224,
+  "resize": "stretch",
+  "augmentation": "strong",
+  "loss": "weighted_cross_entropy",
+  "amp_enabled": true,
+  "manifest_sha256": "6eb0d2ba97315e1c686681d27275c938e0f9f6b08011b3bd9db7c428ed3e30b2",
+  "splitter": "DATA-03 StratifiedGroupKFold protocol B"
+}

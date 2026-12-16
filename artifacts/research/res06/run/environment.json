@@ -1,0 +1,12 @@
+{
+  "mode": "full",
+  "seed": 42,
+  "python": "3.12.16",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "torch": "2.5.1+cu121",
+  "torchvision": "0.20.1+cu121",
+  "numpy": "2.4.3",
+  "pandas": "3.0.1",
+  "sklearn": "1.8.0",
+  "device": "cuda"
+}

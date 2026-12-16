@@ -1,0 +1,95 @@
+{
+  "run_id": "20261215_222609",
+  "source_commit": "b691af942e9589bed0679b7be42b970b695dda1f",
+  "cv_manifest_sha256_at_training": "6eb0d2ba97315e1c686681d27275c938e0f9f6b08011b3bd9db7c428ed3e30b2",
+  "checkpoints": {
+    "densenet121/densenet121_robust_fold0.pth": {
+      "sha256": "cd9b4c4952d2996754a3074642982299bfe3d8b81f62c6634cd8b30b7fcbcbf3",
+      "size_bytes": 28431152
+    },
+    "densenet121/densenet121_robust_fold1.pth": {
+      "sha256": "febae54ba2c0594d1fba475347bcf85b650ed0f5bf8e909e0e056a4f878d217e",
+      "size_bytes": 28431152
+    },
+    "densenet121/densenet121_robust_fold2.pth": {
+      "sha256": "e60de24080e10a56559a1977186024144f4366f26134302fdfcc7e1280746b20",
+      "size_bytes": 28431152
+    },
+    "densenet121/densenet121_robust_fold3.pth": {
+      "sha256": "da2a6cac2504698afcf97afce0641a05636da48f75467fa44dabf1bfc7d6130d",
+      "size_bytes": 28431152
+    },
+    "densenet121/densenet121_robust_fold4.pth": {
+      "sha256": "90abd255ec0cd778862a8ed4a18944c271eb24b054068ad853b0384db23b3568",
+      "size_bytes": 28431152
+    },
+    "resnet18/stretch_manh_fold0.pth": {
+      "sha256": "34a63236a3477926f7db78e276c872d4dd2611707b1350a5eaf8d7a04523e133",
+      "size_bytes": 44789494
+    },
+    "resnet18/stretch_manh_fold1.pth": {
+      "sha256": "0b4c2fa9feecaa5eb962390ab75417371f68f0973408ed3199df7172b9e26a00",
+      "size_bytes": 44789494
+    },
+    "resnet18/stretch_manh_fold2.pth": {
+      "sha256": "bb723dc01de020be4f3babfa6ba82e1086476cd83d55d0bcd76f129663cc5cf6",
+      "size_bytes": 44789494
+    },
+    "resnet18/stretch_manh_fold3.pth": {
+      "sha256": "96a938970659eec8b9fc0046e144341ef2091cd57509d241433982b2636ada57",
+      "size_bytes": 44789494
+    },
+    "resnet18/stretch_manh_fold4.pth": {
+      "sha256": "5c22b6e947911092dff34104feb81ed2862ff6e0446f3377fecd47a3decf7603",
+      "size_bytes": 44789494
+    }
+  },
+  "locked_threshold": 0.5022352002561092,
+  "benchmark_counts": {
+    "tn": 186,
+    "fp": 39,
+    "fn": 1,
+    "tp": 202
+  },
+  "checks": [
+    "every file matches the run's SHA256SUMS.csv",
+    "CV manifest passes DATA-03 validation and matches the dataset manifest",
+    "OOF thresholds of both members and the ensemble reproduce exactly",
+    "archived ensemble scores equal the member probability mean",
+    "archived OOF and benchmark decisions equal the reproduced lock"
+  ],
+  "transformations": {
+    "cv_manifest.csv": "dropped local absolute 'path' column",
+    "predictions_benchmark_resnet18_images.csv": "dropped local absolute 'path' column",
+    "predictions_benchmark_densenet121_images.csv": "dropped local absolute 'path' column"
+  },
+  "source_sha256": {
+    "run_config.json": "9284fcc3f8559623d06f9c9dcbd7dba37ae67fad815aca132e33d8d95fe6f80d",
+    "runtime.json": "acf68e3fbd0800db0111b854a4889391ccb15c945b631b67cdec81049a770084",
+    "environment.json": "b0602e5ebbbc5917c23e39866f6bb6e7ddd8f284549bb630cd84fdac4d05bd8d",
+    "results_group_level.csv": "696eb8ed47defca0a667368a65da59e3a91c56acff4b120f711d4c91fbaf8d29",
+    "resnet18/environment.json": "34a5e7072ee15f344792fc4ca5d79c5bac424fd00fc88f6965666cb16ef8b5b7",
+    "resnet18/resolved_config.json": "75d750a05909f4d54dd6f35bb1296be5e1612bf9c89e4a62d7c935b1f080ed97",
+    "resnet18/oof_threshold_lock.json": "011adfa4bd776c326b43e124dd4a9b95fae750463a9fc73fe4e79cc635412269",
+    "resnet18/results_oof.csv": "664f4288674c1033e454bf7527a4757f0a2b7462d1289414198a928590e8056a",
+    "resnet18/predictions_oof_images.csv": "360330a86b9d635525f8f5af4705c16c5af6bca96056ec65e40a703514eeecb0",
+    "densenet121/environment.json": "34a5e7072ee15f344792fc4ca5d79c5bac424fd00fc88f6965666cb16ef8b5b7",
+    "densenet121/resolved_config.json": "8a6c532850aa5e65b18c88ccacf2a93dd30eabf336e90934bcd5292b7485a74a",
+    "densenet121/oof_threshold_lock.json": "f8c34b95ef6983f7d786cb12d42425ba767ed3699acbc4030dfa86ecd806f6d0",
+    "densenet121/results_oof.csv": "967de10f54595dc6a55ad0c3e86e1eca5d115a26bb8b81a9cc6075b419e48e6d",
+    "densenet121/predictions_oof_images.csv": "3c7bb64f3defe1171dc504626404f9e5b75f70a9b6160256c93751683a137abc",
+    "resnet18/epoch_history_stretch_manh_fold0.csv": "718396a5ec420c044790fa4ba47c23a53c5c3d59fab37e088225d96b847751d2",
+    "resnet18/epoch_history_stretch_manh_fold1.csv": "a295ce7243bd7f43eba637ed5268db605d1abdb3881f3785923ef5968ea9127e",
+    "resnet18/epoch_history_stretch_manh_fold2.csv": "0007339738c9c62ee8fc59e0b09af8abd38ab26610a8603098820244ea9d1def",
+    "resnet18/epoch_history_stretch_manh_fold3.csv": "aa4158a401a30c8da2f23aab74c6136883f6bfaadf1ec9bd7bda3d20e3ca2c3e",
+    "resnet18/epoch_history_stretch_manh_fold4.csv": "eb084fb7a12a93206cf5314b3832e12e7c2cf673996360526d21b91e4c7e51ef",
+    "densenet121/epoch_history_densenet121_robust_fold0.csv": "e5c01c0156daa0f881b51cf64b5315c9e0b13f6787180f59ae2648cab28a5e30",
+    "densenet121/epoch_history_densenet121_robust_fold1.csv": "21a72065abad360fb47be90dc99cb8dbd6d03ab3ab0bbdc7b131327b651a1f66",
+    "densenet121/epoch_history_densenet121_robust_fold2.csv": "74c3d326675de64455e3d60966451079364edcdbda08d4108b96a18b763cb2f5",
+    "densenet121/epoch_history_densenet121_robust_fold3.csv": "f7da807661869ee161bb9567cb3479c49487457dd2eac4274a8c26ba1276e754",
+    "densenet121/epoch_history_densenet121_robust_fold4.csv": "8f786dc40d0ea6e67522ffb97c179b954e4987e0a016d41b3c38e27b29153c91",
+    "cv_manifest.csv": "6eb0d2ba97315e1c686681d27275c938e0f9f6b08011b3bd9db7c428ed3e30b2",
+    "predictions_benchmark_resnet18_images.csv": "b654d20065e37b777b71fb5dc71eaed7804a52a9425218e63a4f109c8ac7ea68",
+    "predictions_benchmark_densenet121_images.csv": "48df7d1f8652921ce0f9c76998e9b5056ae9eeab7aa08546d6988745c0397b7e"
+  }
+}
