@@ -1,16 +1,18 @@
 """APP-01 frozen release: create once, verify any time.
 
-``--create v1`` replays the locked evaluation, draws report figures and writes
-``artifacts/final/v1/release_manifest.csv`` plus ``release_info.json``. A
-release directory is never overwritten; a change after freezing needs ``v2``.
+``--create v2`` replays the locked evaluation of release ``v2`` (inputs in
+``scripts.final_evaluation.RELEASES``), draws report figures and writes
+``artifacts/final/v2/release_manifest.csv`` plus ``release_info.json``. A
+release directory is never overwritten; a change after freezing needs a new
+version.
 
 ``--verify v1`` re-hashes every artifact. It exits 1 if anything recorded at
 freeze changed or disappeared, or if a restored file contradicts its published
 checksum. With ``--strict`` it also exits 1 while any artifact is still missing.
 
 Usage:
-    python scripts/freeze_release.py --create v1
-    python scripts/freeze_release.py --verify v1 [--strict]
+    python scripts/freeze_release.py --create v2
+    python scripts/freeze_release.py --verify v2 [--strict]
 """
 
 from __future__ import annotations
@@ -27,7 +29,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.final_evaluation import run_final_evaluation, write_json  # noqa: E402
+from scripts.final_evaluation import (  # noqa: E402
+    RELEASES,
+    run_final_evaluation,
+    write_json,
+)
 from scripts.make_final_figures import make_figures  # noqa: E402
 from src.provenance import (  # noqa: E402
     FAILURES,
@@ -42,9 +48,9 @@ from src.provenance import (  # noqa: E402
 )
 
 FINAL = "artifacts/final"
-FROZEN_INPUTS = f"{FINAL}/provenance/frozen_input_manifest.csv"
+FROZEN_INPUTS = RELEASES["v1"].frozen_inputs
 #: Checksums for these come from the DATA-01/02 audit reports.
-REPOSITORY_ARTIFACTS = [
+DATA_ARTIFACTS = [
     (
         "dataset_manifest",
         "artifacts/data/manifest.csv",
@@ -63,54 +69,74 @@ REPOSITORY_ARTIFACTS = [
         "e203fb89ab8201d209f9bf5f366ac952353342b967a306d125ae919cae527a2d",
         "reports/data/data02_split_audit.md",
     ),
-    ("frozen_input_manifest", FROZEN_INPUTS, None, "RES-05"),
-    (
-        "ensemble_oof_group_predictions",
-        "artifacts/research/res04/reference/predictions/"
-        "predictions_oof_final_ensemble_groups.csv",
-        None,
-        "RES-04",
-    ),
-    (
-        "ensemble_benchmark_group_predictions",
-        "artifacts/research/res04/reference/predictions/"
-        "predictions_benchmark_final_ensemble_groups.csv",
-        None,
-        "RES-04",
-    ),
-    (
-        "res04_ensemble_comparison",
-        "artifacts/research/res04/ensemble_comparison.csv",
-        None,
-        "RES-04",
-    ),
-    ("res04_paired_tests", "artifacts/research/res04/paired_tests.csv", None, "RES-04"),
-    (
-        "res04_oracle_frontier",
-        "artifacts/research/res04/oracle_frontier.csv",
-        None,
-        "RES-04",
-    ),
-    (
-        "gradcam_case_manifest",
-        f"{FINAL}/explainability/gradcam_case_manifest.csv",
-        None,
-        "XAI-04",
-    ),
-    (
-        "gradcam_consensus_metrics",
-        f"{FINAL}/explainability/gradcam_consensus_metrics.csv",
-        None,
-        "XAI-04",
-    ),
-    (
-        "gradcam_member_metrics",
-        f"{FINAL}/explainability/gradcam_member_metrics.csv",
-        None,
-        "XAI-04",
-    ),
-    ("gradcam_figure", f"{FINAL}/explainability/fig_gradcam_final.pdf", None, "XAI-04"),
 ]
+XAI_FILES = [
+    ("gradcam_case_manifest", "gradcam_case_manifest.csv"),
+    ("gradcam_consensus_metrics", "gradcam_consensus_metrics.csv"),
+    ("gradcam_member_metrics", "gradcam_member_metrics.csv"),
+    ("gradcam_figure", "fig_gradcam_final.pdf"),
+]
+RESEARCH_TAG = {"v1": "RES-04", "v2": "RES-06"}
+
+
+def repository_artifacts(release: str) -> list[tuple[str, str, str | None, str]]:
+    """List committed artifacts a release depends on.
+
+    Args:
+        release: Key of ``RELEASES``.
+
+    Returns:
+        ``(role, path, published_sha256, source)`` rows; v1 keeps its
+        original roles so its frozen manifest still verifies.
+    """
+    spec = RELEASES[release]
+    tag = RESEARCH_TAG[release]
+    prefix = tag.lower().replace("-", "")
+    rows = list(DATA_ARTIFACTS)
+    if release == "v1":
+        rows.append(("frozen_input_manifest", spec.frozen_inputs, None, "RES-05"))
+    else:
+        rows += [
+            ("frozen_input_manifest", spec.frozen_inputs, None, tag),
+            (
+                f"{prefix}_cv_manifest",
+                f"{spec.research}/run/cv_manifest.csv",
+                None,
+                tag,
+            ),
+            (
+                f"{prefix}_import_record",
+                f"{spec.research}/import_record.json",
+                None,
+                tag,
+            ),
+        ]
+    rows += [
+        ("ensemble_oof_group_predictions", spec.oof, None, tag),
+        ("ensemble_benchmark_group_predictions", spec.benchmark, None, tag),
+        (
+            f"{prefix}_ensemble_comparison",
+            f"{spec.research}/ensemble_comparison.csv",
+            None,
+            tag,
+        ),
+        (f"{prefix}_paired_tests", f"{spec.research}/paired_tests.csv", None, tag),
+        (
+            f"{prefix}_oracle_frontier",
+            f"{spec.research}/oracle_frontier.csv",
+            None,
+            tag,
+        ),
+    ]
+    rows += [
+        (role, f"{spec.explainability}/{name}", None, "XAI-04")
+        for role, name in XAI_FILES
+    ]
+    return rows
+
+
+#: Repository artifacts of release v1, kept for callers of the v1 API.
+REPOSITORY_ARTIFACTS = repository_artifacts("v1")
 PACKAGES = ("numpy", "pandas", "scikit-learn", "scipy", "matplotlib", "torch")
 
 
@@ -149,21 +175,25 @@ def create_release(root: Path, release: str, reps: int = 10000) -> Path:
 
     Raises:
         FileExistsError: The release already exists.
+        KeyError: The release has no inputs in ``RELEASES``.
         ValueError: Locked replay or provenance checks fail.
     """
+    if release not in RELEASES:
+        raise KeyError(f"No frozen inputs declared for {release}.")
     target = release_dir(root, release)
     if target.exists():
         raise FileExistsError(f"{_rel(root, target)} exists; freeze a new version.")
-    specs = load_frozen_inputs(root / FROZEN_INPUTS, root)
+    inputs = RELEASES[release]
+    specs = load_frozen_inputs(root / inputs.frozen_inputs, root)
     listed = {spec.path for spec in specs}
-    for role, path, expected, source in REPOSITORY_ARTIFACTS:
+    for role, path, expected, source in repository_artifacts(release):
         if path not in listed:
             specs.append(ArtifactSpec(role, path, "repository", expected, source))
     # Fail on contradicted provenance before generating anything.
     build_release_manifest(root, specs)
 
-    run_final_evaluation(root, target / "metrics", reps=reps)
-    make_figures(root, target / "metrics", target / "figures")
+    run_final_evaluation(root, target / "metrics", reps=reps, release=release)
+    make_figures(root, target / "metrics", target / "figures", release=release)
     for path in sorted(p for p in target.rglob("*") if p.is_file()):
         specs.append(ArtifactSpec(f"release_{path.stem}", _rel(root, path), "release"))
 

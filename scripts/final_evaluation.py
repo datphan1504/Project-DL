@@ -1,11 +1,13 @@
-"""APP-01 locked final evaluation of the frozen ResNet18 + DenseNet121 ensemble.
+"""Locked final evaluation of a frozen ResNet18 + DenseNet121 release.
 
 Re-derives the operating threshold from pooled OOF group scores, requires it to
 equal the published lock, then scores the known benchmark at that fixed
 threshold. Writes into a new directory and never overwrites earlier results.
+Each release declares its own frozen inputs in ``RELEASES``; ``v1`` stays
+reproducible after ``v2`` supersedes it.
 
 Usage:
-    python scripts/final_evaluation.py --output artifacts/final/v1/metrics
+    python scripts/final_evaluation.py --release v2 --output artifacts/final/v2/metrics
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -31,23 +34,93 @@ from src.evaluation.final_release import (  # noqa: E402
 )
 from src.provenance import sha256_file  # noqa: E402
 
-CONFIG = "artifacts/final/configs/final_model_config.json"
-PREDICTIONS = "artifacts/research/res04/reference/predictions"
-OOF = f"{PREDICTIONS}/predictions_oof_final_ensemble_groups.csv"
-BENCHMARK = f"{PREDICTIONS}/predictions_benchmark_final_ensemble_groups.csv"
-#: Outcome counts published by RES-04; a different replay stops the release.
-EXPECTED_BENCHMARK = {"tn": 185, "fp": 40, "fn": 1, "tp": 202}
-LIMITATIONS = [
+COMMON_LIMITATIONS = [
     "Benchmark is the original Kaggle test split, inspected repeatedly during "
     "research; these numbers are a locked replay, not an untouched holdout.",
-    "Scores come from archived ensemble group predictions; the ten member "
-    "checkpoints and image-level member OOF are not in the repository.",
     "Unit of analysis is the filename-derived group, not a verified patient.",
     "Bootstrap intervals hold the threshold and class sizes fixed and do not "
     "include training or threshold-selection variability.",
     "Probabilities are not calibrated clinical risks; see "
     "reports/calibration_audit_report.md.",
 ]
+
+
+@dataclass(frozen=True)
+class Release:
+    """Frozen inputs and published outcome of one release.
+
+    Attributes:
+        config: Final model configuration JSON.
+        research: Research directory holding ``reference/predictions``,
+            ``ensemble_comparison.csv`` and ``oracle_frontier.csv``.
+        frozen_inputs: Manifest of checkpoints and inputs with published SHA-256.
+        explainability: Grad-CAM and showcase directory used by the app.
+        expected: Benchmark counts published by the research audit.
+        scope: Human-readable provenance of the release.
+        limitations: Release-specific caveats added to the common ones.
+    """
+
+    config: str
+    research: str
+    frozen_inputs: str
+    explainability: str
+    expected: dict[str, int]
+    scope: str
+    limitations: tuple[str, ...] = ()
+
+    @property
+    def oof(self) -> str:
+        """Pooled OOF ensemble group predictions."""
+        return (
+            f"{self.research}/reference/predictions/"
+            "predictions_oof_final_ensemble_groups.csv"
+        )
+
+    @property
+    def benchmark(self) -> str:
+        """Known-benchmark ensemble group predictions."""
+        return (
+            f"{self.research}/reference/predictions/"
+            "predictions_benchmark_final_ensemble_groups.csv"
+        )
+
+
+RELEASES = {
+    "v1": Release(
+        config="artifacts/final/configs/final_model_config.json",
+        research="artifacts/research/res04",
+        frozen_inputs="artifacts/final/provenance/frozen_input_manifest.csv",
+        explainability="artifacts/final/explainability",
+        expected={"tn": 185, "fp": 40, "fn": 1, "tp": 202},
+        scope="APP-01 locked replay of the RES-04 frozen ensemble",
+        limitations=(
+            "Scores come from archived ensemble group predictions; the ten "
+            "member checkpoints and image-level member OOF are not in the "
+            "repository.",
+        ),
+    ),
+    "v2": Release(
+        config="artifacts/final/configs/final_model_config_v2.json",
+        research="artifacts/research/res06",
+        frozen_inputs="artifacts/final/provenance/frozen_input_manifest_v2.csv",
+        explainability="artifacts/final/explainability_v2",
+        expected={"tn": 186, "fp": 39, "fn": 1, "tp": 202},
+        scope="Locked replay of the RES-06 retrained ensemble",
+        limitations=(
+            "RES-06 retrained both members with the same recipes on its own "
+            "five-fold assignment; numbers are not comparable fold-by-fold "
+            "with RES-04 or the DATA-02 Protocol B file.",
+            "The ten checkpoints are stored outside Git and verified by SHA-256 "
+            "against the frozen-input manifest.",
+        ),
+    ),
+}
+LATEST = "v2"
+#: Kept for callers of the v1 API.
+CONFIG = RELEASES["v1"].config
+OOF = RELEASES["v1"].oof
+BENCHMARK = RELEASES["v1"].benchmark
+EXPECTED_BENCHMARK = RELEASES["v1"].expected
 
 
 def write_json(path: Path, payload: dict[str, Any]) -> None:
@@ -83,15 +156,20 @@ def _check_archived_decisions(name: str, raw: pd.DataFrame, lock) -> None:
 
 
 def run_final_evaluation(
-    root: Path, output: Path, reps: int = 10000, seed: int = 42
+    root: Path,
+    output: Path,
+    reps: int = 10000,
+    seed: int = 42,
+    release: str = LATEST,
 ) -> dict[str, Any]:
-    """Replay the frozen ensemble at its locked threshold and save results.
+    """Replay a frozen ensemble at its locked threshold and save results.
 
     Args:
         root: Repository root.
         output: New directory for metrics; must not exist.
         reps: Bootstrap replicates for confidence intervals.
         seed: Bootstrap seed.
+        release: Key of ``RELEASES`` whose inputs are replayed.
 
     Returns:
         The saved final metrics document.
@@ -100,26 +178,28 @@ def run_final_evaluation(
         FileExistsError: The output directory already exists.
         ValueError: The lock, archived decisions or published counts differ.
     """
-    config = json.loads((root / CONFIG).read_text(encoding="utf-8"))
-    oof_raw = pd.read_csv(root / OOF)
-    benchmark_raw = pd.read_csv(root / BENCHMARK)
+    spec = RELEASES[release]
+    config = json.loads((root / spec.config).read_text(encoding="utf-8"))
+    oof_raw = pd.read_csv(root / spec.oof)
+    benchmark_raw = pd.read_csv(root / spec.benchmark)
     oof, benchmark = load_groups(oof_raw), load_groups(benchmark_raw)
     if not oof.index.intersection(benchmark.index).empty:
         raise ValueError("OOF and benchmark share group identifiers.")
 
-    inputs = {path: sha256_file(root / path) for path in (CONFIG, OOF, BENCHMARK)}
-    lock = derive_locked_threshold(oof, float(config["threshold"]), inputs[OOF])
+    paths = (spec.config, spec.oof, spec.benchmark)
+    inputs = {path: sha256_file(root / path) for path in paths}
+    lock = derive_locked_threshold(oof, float(config["threshold"]), inputs[spec.oof])
     _check_archived_decisions("OOF", oof_raw, lock)
     _check_archived_decisions("benchmark", benchmark_raw, lock)
 
     y, p = benchmark["label"].to_numpy(), benchmark["p_pneumonia"].to_numpy()
     counts = confusion_counts(y, lock.predict(p))
-    if counts != EXPECTED_BENCHMARK:
-        raise ValueError(f"Benchmark replay {counts} != RES-04 {EXPECTED_BENCHMARK}")
+    if counts != spec.expected:
+        raise ValueError(f"Benchmark replay {counts} != published {spec.expected}")
 
     output.mkdir(parents=True, exist_ok=False)
     document = {
-        "release_scope": "APP-01 locked replay of the RES-04 frozen ensemble",
+        "release_scope": spec.scope,
         "model": config["model"],
         "aggregation": config["aggregation"],
         "primary_unit": config["primary_unit"],
@@ -127,7 +207,7 @@ def run_final_evaluation(
         "threshold": lock.threshold,
         "threshold_target_sensitivity": lock.target,
         "threshold_rule": config["threshold_objective"],
-        "threshold_derived_from": OOF,
+        "threshold_derived_from": spec.oof,
         "benchmark_status": config["benchmark_status"],
         "benchmark": {
             **operating_metrics(y, p, lock),
@@ -142,7 +222,8 @@ def run_final_evaluation(
             "scheme": "percentile; groups resampled within class; fixed threshold",
         },
         "input_sha256": inputs,
-        "limitations": LIMITATIONS,
+        "limitations": [*COMMON_LIMITATIONS[:1], *spec.limitations]
+        + COMMON_LIMITATIONS[1:],
     }
     write_json(output / "final_metrics.json", document)
     write_json(
@@ -151,7 +232,7 @@ def run_final_evaluation(
             "threshold": lock.threshold,
             "target": lock.target,
             "n_groups": lock.n_groups,
-            "source": OOF,
+            "source": spec.oof,
             "source_sha256": lock.oof_sha256,
             "rule": "highest observed pooled-OOF group score with sensitivity >= 0.97",
         },
@@ -178,9 +259,10 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--reps", type=int, default=10000)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--release", choices=sorted(RELEASES), default=LATEST)
     args = parser.parse_args()
     result = run_final_evaluation(
-        args.root.resolve(), args.output, args.reps, args.seed
+        args.root.resolve(), args.output, args.reps, args.seed, args.release
     )
     bench = result["benchmark"]
     print(

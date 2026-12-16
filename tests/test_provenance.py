@@ -8,8 +8,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from scripts.final_evaluation import EXPECTED_BENCHMARK, run_final_evaluation
-from scripts.freeze_release import release_dir, verify_release
+from scripts.final_evaluation import (
+    EXPECTED_BENCHMARK,
+    RELEASES,
+    run_final_evaluation,
+)
+from scripts.freeze_release import release_dir, repository_artifacts, verify_release
 from scripts.make_final_figures import make_figures
 from src.evaluation.final_release import (
     confusion_counts,
@@ -176,32 +180,46 @@ def test_counts_cells_and_bootstrap_use_the_fixed_threshold():
         stratified_bootstrap(np.zeros(3), scores[:3], lock)
 
 
-def test_locked_replay_reproduces_res04_and_never_overwrites(tmp_path):
+@pytest.mark.parametrize(
+    ("release", "threshold"),
+    [("v1", 0.5872680097818375), ("v2", 0.5022352002561092)],
+)
+def test_locked_replay_reproduces_release_and_never_overwrites(
+    tmp_path, release, threshold
+):
+    expected = RELEASES[release].expected
     output = tmp_path / "metrics"
-    document = run_final_evaluation(ROOT, output, reps=200)
+    document = run_final_evaluation(ROOT, output, reps=200, release=release)
     bench = document["benchmark"]
-    assert {k: bench[k] for k in EXPECTED_BENCHMARK} == EXPECTED_BENCHMARK
-    assert document["threshold"] == 0.5872680097818375
+    assert {k: bench[k] for k in expected} == expected
+    assert document["threshold"] == threshold
     assert bench["n_normal"] == 225 and bench["n_pneumonia"] == 203
     lock = json.loads((output / "locked_threshold.json").read_text(encoding="utf-8"))
     assert lock["source_sha256"] == document["input_sha256"][lock["source"]]
     decisions = pd.read_csv(output / "benchmark_group_decisions.csv")
     assert decisions["cell"].value_counts().to_dict() == {
-        "TP": 202,
-        "TN": 185,
-        "FP": 40,
-        "FN": 1,
+        "TP": expected["tp"],
+        "TN": expected["tn"],
+        "FP": expected["fp"],
+        "FN": expected["fn"],
     }
     for path in output.iterdir():
         assert b"\r\n" not in path.read_bytes()
     with pytest.raises(FileExistsError):
-        run_final_evaluation(ROOT, output, reps=200)
+        run_final_evaluation(ROOT, output, reps=200, release=release)
 
-    figures = make_figures(ROOT, output, tmp_path / "figures")
+    figures = make_figures(ROOT, output, tmp_path / "figures", release=release)
     assert len(figures) == 5
     for row in figures.itertuples():
         assert sha256_file(row.figure) == row.sha256
         assert row.sources
+
+
+def test_v1_api_constants_still_describe_release_v1():
+    assert EXPECTED_BENCHMARK == {"tn": 185, "fp": 40, "fn": 1, "tp": 202}
+    assert [row[1] for row in repository_artifacts("v1")][3] == (
+        "artifacts/final/provenance/frozen_input_manifest.csv"
+    )
 
 
 def test_release_labels_are_versioned():

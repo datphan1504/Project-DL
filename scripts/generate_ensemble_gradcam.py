@@ -1,9 +1,9 @@
 """Generate or verify post-hoc multi-architecture Grad-CAM ensemble artifacts.
 
 Runs per-checkpoint Grad-CAM across all 5 ResNet18 folds and all 5 DenseNet121
-folds of the frozen final ensemble (locked pooled-OOF threshold ``0.587268``),
-reporting per-architecture median consensus heatmaps and fold spatial IQR
-agreement across the four canonical confusion-matrix categories (TN, FP, FN, TP).
+folds of a frozen final ensemble release (``--release``), reporting
+per-architecture median consensus heatmaps and fold spatial IQR agreement across
+the four canonical confusion-matrix categories (TN, FP, FN, TP).
 
 Methodological safeguard:
     Grad-CAM runs strictly post-hoc after model and threshold locking. Heatmaps
@@ -11,13 +11,16 @@ Methodological safeguard:
     clinical lesion localization.
 
 Usage:
-    python scripts/generate_ensemble_gradcam.py --verify-frozen
-    python scripts/generate_ensemble_gradcam.py --data-root ../chest_xray
+    python scripts/generate_ensemble_gradcam.py --release v2 --verify-frozen
+    python scripts/generate_ensemble_gradcam.py --release v2 \
+        --data-root ../chest_xray --checkpoint-dir models
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
+import shutil
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Sequence, Tuple
@@ -35,6 +38,7 @@ from torchvision import models  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from scripts.final_evaluation import LATEST, RELEASES  # noqa: E402
 from src.dataset import find_data_root  # noqa: E402
 from src.evaluation.selection import exact_threshold_at_sensitivity  # noqa: E402
 from src.explainability import (  # noqa: E402
@@ -116,11 +120,14 @@ def load_cam_inputs(
 
 def select_cases_from_frozen_manifest(
     output_dir: Path = FINAL_XAI,
+    predictions_dir: Path = RES04_PREDICTIONS,
 ) -> List[Dict[str, Any]]:
     """Load deterministic boundary cases from ``gradcam_case_manifest.csv`` if present.
 
     Args:
         output_dir: Directory holding ``gradcam_case_manifest.csv``.
+        predictions_dir: Release ``reference/predictions`` directory used when
+            no case manifest exists yet.
 
     Returns:
         List of case dictionaries covering TN, FP, FN and TP.
@@ -129,9 +136,9 @@ def select_cases_from_frozen_manifest(
     if manifest_path.is_file():
         return pd.read_csv(manifest_path).to_dict(orient="records")
 
-    oof = pd.read_csv(RES04_PREDICTIONS / "predictions_oof_final_ensemble_groups.csv")
+    oof = pd.read_csv(predictions_dir / "predictions_oof_final_ensemble_groups.csv")
     bench = pd.read_csv(
-        RES04_PREDICTIONS / "predictions_benchmark_final_ensemble_groups.csv"
+        predictions_dir / "predictions_benchmark_final_ensemble_groups.csv"
     )
     canonical = pd.read_csv("artifacts/data/manifest.csv")
     test_images = canonical[canonical["original_split"] == "test"].copy()
@@ -246,11 +253,48 @@ def verify_frozen_artifacts(output_dir: Path = FINAL_XAI) -> Dict[str, Any]:
     }
 
 
+def write_showcase(
+    cases: Sequence[Dict[str, Any]], data_root: Path, output_dir: Path
+) -> Path:
+    """Copy the selected test images and record their checksums for the app.
+
+    Args:
+        cases: Case records containing ``category``, ``class_name`` and
+            ``filename``.
+        data_root: Root directory containing ``test/<class>/``.
+        output_dir: Grad-CAM directory; images go to ``showcase/``.
+
+    Returns:
+        Path to ``showcase/showcase_images.csv``.
+    """
+    showcase = output_dir / "showcase"
+    showcase.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for case in cases:
+        source = data_root / "test" / str(case["class_name"]) / str(case["filename"])
+        target = showcase / str(case["filename"])
+        shutil.copyfile(source, target)
+        data = target.read_bytes()
+        rows.append(
+            {
+                "category": case["category"],
+                "filename": case["filename"],
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "size_bytes": len(data),
+            }
+        )
+    path = showcase / "showcase_images.csv"
+    pd.DataFrame(rows).to_csv(path, index=False, lineterminator="\n")
+    return path
+
+
 def generate_gradcam_artifacts(
     output_dir: Path = FINAL_XAI,
     data_root: Path | None = None,
     v4_dir: Path = V4,
     v5_dir: Path = V5,
+    predictions_dir: Path = RES04_PREDICTIONS,
+    showcase: bool = False,
 ) -> None:
     """Compute 10-checkpoint Grad-CAM consensus figure and CSV metrics.
 
@@ -259,6 +303,8 @@ def generate_gradcam_artifacts(
         data_root: Optional root directory of raw ``chest_xray`` images.
         v4_dir: Directory containing ``stretch_manh_fold*.pth``.
         v5_dir: Directory containing ``densenet121_robust_fold*.pth``.
+        predictions_dir: Release predictions used to select the four cases.
+        showcase: Also copy the four images for the app's showcase mode.
     """
     resnet_ckpts = sorted(v4_dir.glob("stretch_manh_fold*.pth"))
     densenet_ckpts = sorted(v5_dir.glob("densenet121_robust_fold*.pth"))
@@ -274,7 +320,7 @@ def generate_gradcam_artifacts(
         else find_data_root([Path("../chest_xray"), Path("data/raw"), Path("../data")])
     )
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    cases = select_cases_from_frozen_manifest(output_dir)
+    cases = select_cases_from_frozen_manifest(output_dir, predictions_dir)
     originals, inputs = load_cam_inputs(cases, resolved_root, device)
 
     member_records: List[Dict[str, Any]] = []
@@ -344,9 +390,11 @@ def generate_gradcam_artifacts(
     figure.savefig(output_dir / "fig_gradcam_final.pdf")
     plt.close(figure)
 
-    pd.DataFrame(cases).to_csv(output_dir / "gradcam_case_manifest.csv", index=False)
+    pd.DataFrame(cases).to_csv(
+        output_dir / "gradcam_case_manifest.csv", index=False, lineterminator="\n"
+    )
     pd.DataFrame(member_records).to_csv(
-        output_dir / "gradcam_member_metrics.csv", index=False
+        output_dir / "gradcam_member_metrics.csv", index=False, lineterminator="\n"
     )
 
     consensus_rows = []
@@ -365,8 +413,10 @@ def generate_gradcam_artifacts(
                 }
             )
     pd.DataFrame(consensus_rows).to_csv(
-        output_dir / "gradcam_consensus_metrics.csv", index=False
+        output_dir / "gradcam_consensus_metrics.csv", index=False, lineterminator="\n"
     )
+    if showcase:
+        write_showcase(cases, resolved_root, output_dir)
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -376,17 +426,34 @@ def main(argv: Sequence[str] | None = None) -> None:
         argv: Optional command-line arguments.
     """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=FINAL_XAI)
+    parser.add_argument("--release", choices=sorted(RELEASES), default=LATEST)
+    parser.add_argument("--output-dir", type=Path, default=None)
     parser.add_argument("--data-root", type=Path, default=None)
+    parser.add_argument(
+        "--checkpoint-dir",
+        type=Path,
+        default=None,
+        help="Directory with all ten checkpoints (default: notebooks/results_v4|v5)",
+    )
+    parser.add_argument("--showcase", action="store_true")
     parser.add_argument("--verify-frozen", action="store_true")
     args = parser.parse_args(argv)
+    release = RELEASES[args.release]
+    output_dir = args.output_dir or Path(release.explainability)
 
     if args.verify_frozen:
-        verify_frozen_artifacts(args.output_dir)
+        verify_frozen_artifacts(output_dir)
         return
 
-    generate_gradcam_artifacts(output_dir=args.output_dir, data_root=args.data_root)
-    verify_frozen_artifacts(args.output_dir)
+    generate_gradcam_artifacts(
+        output_dir=output_dir,
+        data_root=args.data_root,
+        v4_dir=args.checkpoint_dir or V4,
+        v5_dir=args.checkpoint_dir or V5,
+        predictions_dir=Path(release.research) / "reference/predictions",
+        showcase=args.showcase,
+    )
+    verify_frozen_artifacts(output_dir)
 
 
 if __name__ == "__main__":
